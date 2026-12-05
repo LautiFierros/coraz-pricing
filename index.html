@@ -7,251 +7,390 @@
 <link rel="icon" href="data:,">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-/* Identidad CORAZ: misma paleta que coraz-compras / coraz-pagos / coraz-stock */
+/* Identidad CORAZ (misma paleta que coraz-compras / coraz-pagos / coraz-stock), con estructura de planilla */
 :root{
-  --bg:#14120f; --panel:#1d1a15; --panel-2:#262119; --line:#3a3226;
+  --bg:#14120f; --panel:#1d1a15; --panel-2:#262119; --line:#3a3226; --grid:#2c261d;
   --amber:#e8891a; --amber-dim:#8a5518; --text:#f2ede2; --text-dim:#a89e8c;
-  --ok:#4a9d5f; --bad:#c14b3a; --warn:#d4a12a; --info:#4a8a9d;
+  --ok:#4a9d5f; --bad:#c14b3a; --warn:#d4a12a;
   --radius:10px; --radius-sm:7px;
 }
 *{ box-sizing:border-box; }
-html,body{ margin:0; padding:0; }
-body{
-  background:var(--bg); color:var(--text);
-  font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
-  overscroll-behavior:none; -webkit-tap-highlight-color:transparent;
-  min-height:100vh; padding-bottom:110px;
-}
+html,body{ margin:0; padding:0; height:100%; }
+body{ background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; -webkit-tap-highlight-color:transparent; }
 .mono{ font-family:"SF Mono","Consolas",monospace; }
 .oculto{ display:none !important; }
 button{ font-family:inherit; }
 a{ color:var(--amber); }
 
-header{
-  position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line);
-  padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
-}
-header h1{ font-size:15px; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--amber); font-weight:700; }
+#cdnFail{ display:none; background:var(--bad); color:#fff; padding:10px 14px; font-size:13px; }
+#cdnFail.show{ display:block; }
+
+/* Login */
+.gate{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.gate-box{ width:100%; max-width:340px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:22px; }
+.gate-box h1{ font-size:15px; letter-spacing:.12em; text-transform:uppercase; margin:0 0 6px; color:var(--amber); }
+.gate-box h1 span{ color:var(--text-dim); font-weight:400; }
+.gate-box p{ margin:0 0 14px; font-size:13px; color:var(--text-dim); }
+.gate-box input{ width:100%; margin-bottom:10px; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px; border-radius:var(--radius-sm); font-size:16px; }
+.gate-box .btn{ width:100%; }
+.gate-err{ color:#f0a597; font-size:13px; margin-top:10px; min-height:16px; }
+
+/* Layout de la app: columna a pantalla completa */
+#app{ height:100vh; height:100dvh; display:flex; flex-direction:column; }
+header{ flex:none; display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-bottom:1px solid var(--line); }
+header h1{ font-size:14px; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--amber); font-weight:700; }
 header h1 span{ color:var(--text-dim); font-weight:400; letter-spacing:.04em; }
 #userChip{ font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:8px; }
 #userChip button{ background:none; border:1px solid var(--line); color:var(--text-dim); border-radius:6px; padding:4px 8px; font-size:11px; cursor:pointer; }
 
-main{ max-width:760px; margin:0 auto; padding:14px 16px; }
-.card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
-.card h2{ font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); margin:0 0 12px; font-weight:600; }
+.banner{ flex:none; padding:7px 12px; font-size:12px; background:#2a2414; color:#e9d39a; border-bottom:1px solid #4a3f1d; }
+.banner.bad{ background:#3a1d18; color:#f0b3a6; border-color:#5c2a22; }
+.banner b{ color:var(--text); }
 
-/* Resumen */
-.kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-.kpi span{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:3px; }
-.kpi b{ font-size:17px; }
-.kpi small{ display:block; font-size:11px; margin-top:2px; }
+.toolbar{ flex:none; display:flex; gap:6px; padding:8px 10px; align-items:center; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+.toolbar input,.toolbar select{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:7px 9px; border-radius:var(--radius-sm); font-size:14px; font-family:inherit; }
+.toolbar input{ flex:1; min-width:150px; }
+.toolbar input:focus,.toolbar select:focus{ outline:none; border-color:var(--amber); }
+.toolbar .esp{ flex:1; }
+
+.btn{ background:var(--amber); color:#1a1208; border:none; border-radius:var(--radius-sm); padding:8px 13px; font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.btn:disabled{ opacity:.4; cursor:default; }
+.btn-sec{ background:none; border:1px solid var(--line); color:var(--text); border-radius:var(--radius-sm); padding:7px 11px; font-size:13px; cursor:pointer; white-space:nowrap; }
+.btn-sec:disabled{ opacity:.4; cursor:default; }
+.btn-sec.on{ border-color:var(--amber); color:var(--amber); }
+
+/* Menú */
+.menu-wrap{ position:relative; }
+.menu{ position:absolute; right:0; top:calc(100% + 4px); background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-sm); min-width:240px; z-index:50; padding:4px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.menu button{ display:block; width:100%; text-align:left; background:none; border:none; color:var(--text); padding:9px 10px; font-size:13px; border-radius:5px; cursor:pointer; }
+.menu button:hover{ background:var(--panel-2); }
+.menu button small{ display:block; color:var(--text-dim); font-size:11px; margin-top:2px; }
+.menu hr{ border:none; border-top:1px solid var(--line); margin:4px 0; }
+
+/* Barra de fórmulas */
+.fxbar{ flex:none; display:flex; align-items:center; border-bottom:1px solid var(--line); background:var(--panel); height:32px; }
+.fxbar .ref{ flex:none; width:150px; padding:0 10px; font-size:12px; color:var(--text-dim); border-right:1px solid var(--line); height:100%; display:flex; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fxbar .fx{ flex:none; padding:0 10px; font-style:italic; color:var(--amber); font-weight:700; font-family:Georgia,serif; }
+.fxbar input{ flex:1; min-width:0; height:100%; background:transparent; border:none; color:var(--text); font-size:13px; font-family:"SF Mono","Consolas",monospace; padding:0 8px; }
+.fxbar input:focus{ outline:1px solid var(--amber); }
+.fxbar input[readonly]{ color:#cbb98f; }
+
+/* Vista */
+.vista{ flex:1; min-height:0; position:relative; }
+.grid-wrap{ position:absolute; inset:0; overflow:auto; background:#0f0d0a; }
+.cards-wrap,.panel-wrap{ position:absolute; inset:0; overflow:auto; padding:10px; }
+
+table.grid{ border-collapse:separate; border-spacing:0; table-layout:fixed; font-size:12.5px; font-variant-numeric:tabular-nums; }
+.grid th,.grid td{ border-right:1px solid var(--grid); border-bottom:1px solid var(--grid); padding:0 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.grid td{ height:25px; cursor:cell; }
+.grid thead th{ position:sticky; background:#221d16; z-index:3; font-weight:600; }
+.grid thead tr.letras th{ top:0; height:19px; font-size:10px; color:var(--text-dim); text-align:center; font-weight:500; }
+.grid thead tr.nombres th{ top:19px; height:46px; white-space:normal; line-height:1.15; font-size:10px; letter-spacing:.02em; padding:3px 6px; text-transform:uppercase; vertical-align:bottom; cursor:pointer; color:#d8cdb8; }
+.grid thead tr.nombres th.calc{ color:#9f9583; }
+.grid thead tr.nombres th.motor{ color:#9cc4cf; }
+.grid thead tr.nombres th .ord{ color:var(--amber); }
+.grid .rn{ position:sticky; left:0; z-index:2; background:#221d16; color:var(--text-dim); text-align:right; font-size:11px; padding:0 4px; }
+.grid .rn input{ width:15px; height:15px; margin:0 4px 0 0; vertical-align:middle; accent-color:var(--amber); }
+.grid .k{ position:sticky; left:62px; z-index:2; background:var(--panel); font-weight:700; color:var(--amber); }
+.grid thead .rn,.grid thead .k{ z-index:4; }
+.grid thead .k{ background:#221d16; }
+.grid td.calc{ background:#16130f; color:#d3cab9; }
+.grid td.in{ background:#1d1a15; }
+.grid td.num{ text-align:right; }
+.grid td.dest{ font-weight:700; color:#fff; }
+.grid td.motor{ background:#121719; color:#b9d3da; }
+.grid td.err{ color:#f0a597; font-weight:600; }
+.grid td.nopub{ color:#6f6657; font-size:11px; }
+.grid td.sucio{ background:#3a2a12 !important; color:#ffc27a !important; }
+.grid td.sel{ outline:2px solid var(--amber); outline-offset:-2px; }
+.grid tr.marcada td.rn{ background:#4a3410; color:var(--text); }
+.grid tr:hover td.k{ background:var(--panel-2); }
+.grid td input.ed{ width:calc(100% + 12px); margin:0 -6px; height:24px; background:#000; color:#fff; border:none; outline:2px solid var(--amber); outline-offset:-2px; font:inherit; padding:0 6px; }
+.grid td a{ text-decoration:none; }
 .pos{ color:#7cc28e; } .neg{ color:#f0a597; }
-.params{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
-.params label{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:4px; }
+.vacio{ padding:40px 16px; text-align:center; color:var(--text-dim); font-size:14px; }
+
+/* Pestañas de hojas (abajo, como Excel) */
+nav.tabs{ flex:none; display:flex; gap:2px; padding:0 8px; background:#100e0b; border-top:1px solid var(--line); overflow-x:auto; padding-bottom:env(safe-area-inset-bottom); }
+nav.tabs button{ background:none; border:none; border-top:2px solid transparent; color:var(--text-dim); padding:9px 14px; font-size:12px; font-weight:700; letter-spacing:.06em; cursor:pointer; white-space:nowrap; }
+nav.tabs button.activo{ color:var(--amber); border-top-color:var(--amber); background:var(--panel); }
+nav.tabs .info{ margin-left:auto; align-self:center; font-size:11px; color:var(--text-dim); white-space:nowrap; padding:0 6px; }
+
+/* Tarjetas (celu) */
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:9px; overflow:hidden; }
+.card.sucio{ border-color:var(--amber-dim); }
+.card .cab{ padding:11px 12px; display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+.card .cab input[type=checkbox]{ width:20px; height:20px; accent-color:var(--amber); margin:2px 0 0; flex:none; }
+.card .tit{ flex:1; min-width:0; }
+.card .cod{ color:var(--amber); font-weight:700; font-size:15px; }
+.card .desc{ font-size:12px; color:var(--text-dim); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.card .precio{ text-align:right; flex:none; }
+.card .precio b{ font-size:17px; display:block; }
+.card .precio small{ font-size:11px; color:var(--text-dim); }
+.card .mini{ display:flex; flex-wrap:wrap; gap:3px 14px; padding:0 12px 10px 42px; font-size:12px; color:var(--text-dim); }
+.card .mini b{ color:var(--text); font-weight:600; }
+.card .det{ border-top:1px solid var(--line); padding:6px 12px 12px; }
+.card .fila{ display:grid; grid-template-columns:1fr 1.1fr; gap:8px; align-items:center; padding:5px 0; border-bottom:1px dashed #2c261d; font-size:13px; }
+.card .fila span{ color:var(--text-dim); font-size:11px; text-transform:uppercase; letter-spacing:.03em; }
+.card .fila span i{ color:#6f6657; font-style:normal; margin-right:4px; }
+.card .fila input,.card .fila textarea{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:7px 8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
+.card .fila textarea{ min-height:70px; resize:vertical; }
+.card .fila input.cambio,.card .fila textarea.cambio{ border-color:var(--amber); color:var(--amber); }
+.card .fila .v{ text-align:right; overflow:hidden; text-overflow:ellipsis; }
+.card .fila .v.calc{ color:#cbbfa9; }
+.card .fila .v.err{ color:#f0a597; }
+
+/* Paneles (parámetros / historial) */
+.panel{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin:0 auto 12px; max-width:860px; }
+.panel h2{ font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); margin:0 0 12px; font-weight:600; }
+.params{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
+.params label{ display:block; font-size:11px; color:var(--text-dim); margin-bottom:4px; }
 .params input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
-.meta{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; font-size:12px; color:var(--text-dim); }
-.meta button{ white-space:nowrap; }
+.params input:focus{ outline:none; border-color:var(--amber); }
+.nota{ font-size:12px; color:var(--text-dim); line-height:1.5; }
+.hist{ width:100%; border-collapse:collapse; font-size:12px; }
+.hist th{ text-align:left; color:var(--text-dim); font-weight:600; padding:6px; border-bottom:1px solid var(--line); text-transform:uppercase; font-size:10px; letter-spacing:.05em; }
+.hist td{ padding:6px; border-bottom:1px solid #2c261d; vertical-align:top; }
+.hist td.v{ font-family:"SF Mono","Consolas",monospace; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-/* Filtros */
-.barra{ display:flex; gap:8px; margin-bottom:10px; }
-.barra input,.barra select{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:10px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
-.barra input{ flex:1; min-width:0; }
-.seg{ display:flex; background:var(--panel-2); border:1px solid var(--line); border-radius:var(--radius-sm); padding:3px; gap:3px; margin-bottom:12px; overflow-x:auto; }
-.seg button{ flex:1; background:none; border:none; color:var(--text-dim); padding:8px 6px; border-radius:5px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
-.seg button.activo{ background:var(--amber); color:#1a1208; }
+/* Modal columnas */
+.modal{ position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal-box{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); width:100%; max-width:620px; max-height:85vh; display:flex; flex-direction:column; }
+.modal-cab{ display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--line); gap:8px; flex-wrap:wrap; }
+.modal-cuerpo{ overflow:auto; padding:10px 14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:2px 12px; }
+.modal-cuerpo label{ display:flex; gap:8px; align-items:center; font-size:13px; padding:5px 0; cursor:pointer; }
+.modal-cuerpo label b{ color:var(--text-dim); font-weight:500; width:24px; font-size:11px; }
+.modal-cuerpo input{ accent-color:var(--amber); width:16px; height:16px; }
 
-/* Botones */
-.btn{ background:var(--amber); color:#1a1208; border:none; border-radius:var(--radius-sm); padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; }
-.btn:disabled{ opacity:.45; cursor:default; }
-.btn-sec{ background:none; border:1px solid var(--line); color:var(--text); border-radius:var(--radius-sm); padding:9px 12px; font-size:13px; cursor:pointer; }
-.btn-sec:disabled{ opacity:.45; }
-.btn-mini{ background:var(--panel-2); border:1px solid var(--line); color:var(--amber); border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer; white-space:nowrap; }
-
-/* Tarjeta SKU */
-.sku{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden; }
-.sku.sucio{ border-color:var(--amber-dim); }
-.sku .cab{ padding:12px 14px 10px; }
-.sku .l1{ display:flex; align-items:center; gap:8px; }
-.sku .l1 input[type=checkbox]{ width:20px; height:20px; accent-color:var(--amber); margin:0; flex:none; }
-.sku .cod{ color:var(--amber); font-weight:700; font-size:15px; }
-.sku .l1 .der{ margin-left:auto; font-size:12px; color:var(--text-dim); white-space:nowrap; }
-.sku .desc{ font-size:12px; color:var(--text-dim); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Hoja inferior (aplicar en ML) */
+.hoja{ position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:70; display:none; align-items:flex-end; justify-content:center; }
+.hoja.show{ display:flex; }
+.hoja-box{ background:var(--panel); border:1px solid var(--line); border-radius:14px 14px 0 0; width:100%; max-width:760px; max-height:88vh; display:flex; flex-direction:column; }
+.hoja-cab{ display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
+.hoja-cuerpo{ overflow:auto; padding:12px 16px; flex:1; }
+.hoja-pie{ padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px; }
+.hoja-pie input{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:10px; border-radius:var(--radius-sm); font-size:16px; }
+.aviso-box{ background:#2a2414; border:1px solid #4a3f1d; color:#e9d39a; border-radius:var(--radius-sm); padding:10px 12px; font-size:12.5px; line-height:1.45; margin-bottom:10px; }
+.progreso{ font-size:13px; color:var(--text-dim); padding:6px 0; }
+.resumen-prev{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+.fila-prev{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:8px 0; border-bottom:1px solid #2c261d; font-size:13px; }
+.fila-prev .t{ grid-column:1 / -1; font-size:11px; color:var(--text-dim); }
 .chip{ font-size:10px; text-transform:uppercase; letter-spacing:.05em; border:1px solid var(--line); color:var(--text-dim); border-radius:20px; padding:2px 7px; white-space:nowrap; }
-.chip.prem{ border-color:#5b3f6b; color:#c9a4dd; }
+.chip.ok{ border-color:#2f5e3a; color:#7cc28e; }
 .chip.warn{ border-color:#6b5317; color:var(--warn); }
 .chip.bad{ border-color:#6b2a20; color:#f0a597; }
-.chip.ok{ border-color:#2f5e3a; color:#7cc28e; }
-.precios{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:8px; margin-top:10px; align-items:end; }
-.precios .p span{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:3px; }
-.precios .p b{ font-size:15px; }
-.precios .p small{ font-size:11px; margin-left:3px; }
-.precios input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:7px 8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; font-weight:600; }
-.precios input:focus,.campos input:focus,.params input:focus,.barra input:focus{ outline:none; border-color:var(--amber); }
-.precios input.cambio{ border-color:var(--amber); color:var(--amber); }
-.margenes{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:9px; font-size:12px; color:var(--text-dim); }
-.margenes b{ color:var(--text); font-weight:600; }
-.avisos{ margin-top:8px; display:flex; flex-direction:column; gap:4px; }
-.aviso{ font-size:12px; color:var(--warn); line-height:1.35; }
-.aviso.bad{ color:#f0a597; }
-.toggle{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
-.toggle button{ background:none; border:none; color:var(--amber); font-size:13px; padding:4px 0; cursor:pointer; }
 
-.det{ border-top:1px solid var(--line); background:var(--panel-2); padding:12px 14px; }
-.campos{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-@media (max-width:420px){ .campos{ grid-template-columns:repeat(2,1fr); } }
-.campos label{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-dim); margin-bottom:3px; }
-.campos input{ width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text); padding:8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
-.campos input.aj{ border-color:var(--amber-dim); color:var(--amber); }
-.campos .base{ font-size:10px; color:var(--text-dim); margin-top:3px; line-height:1.3; }
-.campos .base a{ cursor:pointer; text-decoration:underline; }
-.calc{ margin-top:12px; font-size:13px; line-height:1.7; }
-.calc div{ display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed var(--line); }
-.calc span{ color:var(--text-dim); }
-.formula{ font-size:11px; color:var(--text-dim); margin-top:8px; line-height:1.4; }
-.acciones{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
-.acciones > *{ flex:1; }
-details.pubs{ margin-top:12px; font-size:12px; }
-details.pubs summary{ cursor:pointer; color:var(--amber); }
-.pub{ display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); }
-.pub .t{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pub .v{ white-space:nowrap; text-align:right; }
-.estado-lista{ text-align:center; color:var(--text-dim); padding:30px 10px; font-size:14px; }
-.estado-lista.error{ color:var(--bad); }
-
-/* Barra inferior */
-#barraAcc{
-  position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--panel); border-top:1px solid var(--line);
-  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-}
-#barraAcc .in{ max-width:760px; margin:0 auto; display:flex; gap:8px; align-items:center; }
-#barraAcc .in > button{ flex:1; padding:11px 8px; font-size:14px; }
-#barraAcc .txt{ font-size:12px; color:var(--text-dim); flex:1.2; line-height:1.3; }
-
-/* Hoja de aplicar */
-.hoja-overlay{ position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.65); display:none; align-items:flex-end; justify-content:center; }
-.hoja-overlay.show{ display:flex; }
-.hoja{ background:var(--panel); border:1px solid var(--line); border-radius:14px 14px 0 0; width:100%; max-width:760px; max-height:92vh; display:flex; flex-direction:column; }
-.hoja .top{ padding:16px 16px 10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
-.hoja .top h3{ margin:0; font-size:16px; }
-.hoja .cuerpo{ padding:12px 16px; overflow:auto; flex:1; }
-.hoja .pie{ padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
-.aviso-box{ background:#2b2214; border:1px solid var(--amber-dim); color:#f1c27d; border-radius:var(--radius-sm); padding:10px 12px; font-size:12px; line-height:1.45; margin-bottom:12px; }
-.fila-prev{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
-.fila-prev .t{ font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; grid-column:1 / -1; }
-.fila-prev .est{ font-size:11px; }
-.resumen-prev{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
-#confirmInput{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 10px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; margin:8px 0 10px; }
-.progreso{ font-size:13px; color:var(--text-dim); margin:8px 0; }
-
-/* Login */
-#gate{ position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; }
-#gate .box{ width:100%; max-width:340px; }
-#gate h1{ text-align:center; font-size:16px; letter-spacing:.12em; text-transform:uppercase; color:var(--amber); margin:0 0 4px; }
-#gate .sub{ text-align:center; font-size:12px; color:var(--text-dim); margin-bottom:22px; }
-#gate .field{ margin-bottom:12px; }
-#gate label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:5px; }
-#gate input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 10px; border-radius:var(--radius-sm); font-size:16px; }
-#gate .btn{ width:100%; }
-#gateError{ color:var(--bad); font-size:12px; text-align:center; margin-top:10px; min-height:16px; }
-
-#toast{
-  position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
-  background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 16px; border-radius:var(--radius-sm);
-  font-size:14px; opacity:0; pointer-events:none; transition:all .2s; z-index:120; max-width:90vw; text-align:center;
-}
+#toast{ position:fixed; left:50%; bottom:58px; transform:translateX(-50%) translateY(20px); background:#2d271e; border:1px solid var(--line); color:var(--text); padding:10px 16px; border-radius:var(--radius-sm); font-size:13px; opacity:0; pointer-events:none; transition:.2s; z-index:90; max-width:90vw; }
 #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
-#toast.error{ border-color:var(--bad); color:#f0a597; }
-#toast.ok{ border-color:#2f5e3a; color:#9ad6a9; }
-#cdnFail{ display:none; position:fixed; inset:0; z-index:200; background:var(--bg); align-items:center; justify-content:center; padding:30px; text-align:center; color:var(--text-dim); }
-#cdnFail.show{ display:flex; }
+#toast.ok{ border-color:#2f5e3a; } #toast.error{ border-color:#6b2a20; color:#f0b3a6; }
+
+.solo-celu{ display:none; }
+@media (max-width:760px){
+  .toolbar input{ min-width:100%; order:-1; font-size:16px; }
+  .fxbar .ref{ width:110px; }
+  .solo-pc{ display:none !important; }
+  .solo-celu{ display:inline; }
+}
 </style>
 </head>
 <body>
-
 <div id="cdnFail">No se pudo cargar la librería de conexión. Revisá internet y recargá la página.</div>
 
-<!-- Login -->
-<div id="gate">
-  <div class="box">
-    <h1>CORAZ · Pricing</h1>
-    <div class="sub">Iniciá sesión con tu cuenta CORAZ</div>
-    <div class="field"><label>Email</label><input type="email" id="gateEmail" autocomplete="username" inputmode="email"></div>
-    <div class="field"><label>Contraseña</label><input type="password" id="gatePass" autocomplete="current-password"></div>
+<div id="gate" class="gate">
+  <div class="gate-box">
+    <h1>CORAZ · <span>Pricing</span></h1>
+    <p>Iniciá sesión con tu cuenta CORAZ.</p>
+    <input id="gateEmail" type="email" placeholder="Email" autocomplete="username">
+    <input id="gatePass" type="password" placeholder="Contraseña" autocomplete="current-password">
     <button class="btn" id="gateBtn">Ingresar</button>
-    <div id="gateError"></div>
+    <div id="gateError" class="gate-err"></div>
   </div>
 </div>
 
 <div id="app" class="oculto">
   <header>
-    <h1>CORAZ <span>· Pricing</span></h1>
+    <h1>CORAZ · <span>Pricing</span></h1>
     <div id="userChip"><span id="userNombre"></span><button id="btnLogout">Salir</button></div>
   </header>
+  <div id="bannerParalelo" class="banner oculto">
+    <b>Modo paralelo:</b> <span class="solo-pc">el Excel todavía es el que alimenta costos, márgenes, compras y el pulso. Lo que guardes acá queda en el maestro nuevo y en el historial, pero no llega a esas apps hasta el corte.</span><span class="solo-celu">el Excel sigue mandando hasta el corte.</span>
+  </div>
+  <div id="bannerCalc" class="banner bad oculto"></div>
 
-  <main>
-    <div class="card" id="resumen">
-      <h2>Margen por mes (ventas de 60 días ÷ 2)</h2>
-      <div class="kpis">
-        <div class="kpi"><span>Hoy</span><b class="mono" id="kHoy">—</b></div>
-        <div class="kpi"><span>Con lista nueva</span><b class="mono" id="kNuevo">—</b><small id="kNuevoDif"></small></div>
-        <div class="kpi"><span>Todo al objetivo</span><b class="mono" id="kObj">—</b><small id="kObjDif"></small></div>
+  <div class="toolbar">
+    <input id="buscar" type="search" placeholder="Buscar SKU, descripción, proveedor, código…" autocomplete="off">
+    <select id="filtro"></select>
+    <button class="btn-sec solo-pc" id="btnCols">Columnas</button>
+    <button class="btn-sec" id="btnVista">Tarjetas</button>
+    <button class="btn-sec" id="btnDeshacer" title="Deshacer (Ctrl+Z)" disabled>↶</button>
+    <button class="btn" id="btnGuardar" disabled>Guardar</button>
+    <button class="btn-sec" id="btnAplicar" disabled>Aplicar en ML</button>
+    <div class="menu-wrap">
+      <button class="btn-sec" id="btnMenu">⋯</button>
+      <div class="menu oculto" id="menu"></div>
+    </div>
+  </div>
+
+  <div class="fxbar" id="fxbar">
+    <span class="ref" id="fxRef">—</span><span class="fx">fx</span>
+    <input id="fxInput" readonly placeholder="Elegí una celda" autocomplete="off" spellcheck="false">
+  </div>
+
+  <div class="vista" id="vista">
+    <div id="gridWrap" class="grid-wrap" tabindex="0"></div>
+    <div id="cardsWrap" class="cards-wrap oculto"></div>
+    <div id="paramWrap" class="panel-wrap oculto"></div>
+    <div id="histWrap" class="panel-wrap oculto"></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button data-s="P" class="activo">PRODUCTOS</button>
+    <button data-s="B">BDM</button>
+    <button data-s="PRM">PARÁMETROS</button>
+    <button data-s="H">HISTORIAL</button>
+    <span class="info" id="tabInfo"></span>
+  </nav>
+</div>
+
+<div id="modalCols" class="modal oculto">
+  <div class="modal-box">
+    <div class="modal-cab">
+      <b>Columnas visibles</b>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-sec" id="colsPricing">Solo pricing</button>
+        <button class="btn-sec" id="colsTodas">Todas</button>
+        <button class="btn" id="colsCerrar">Listo</button>
       </div>
-      <div class="params">
-        <div><label>Retenciones MP (% del bruto)</label><input type="text" inputmode="decimal" id="pRet"></div>
-        <div><label>Envío gratis lo pagás desde</label><input type="text" inputmode="numeric" id="pUmbral"></div>
-      </div>
-      <div class="meta"><span id="metaTarifas">—</span><button class="btn-sec" id="btnRefrescar">Actualizar datos de ML</button></div>
     </div>
-
-    <div class="barra">
-      <input type="search" id="buscar" placeholder="Buscá por SKU o descripción" autocomplete="off">
-      <select id="orden">
-        <option value="ventas">Más vendidos</option>
-        <option value="suba">Más atrasados</option>
-        <option value="impacto">Mayor impacto</option>
-        <option value="sku">SKU</option>
-      </select>
-    </div>
-    <div class="seg" id="filtros">
-      <button data-f="ventas" class="activo">Con ventas</button>
-      <button data-f="bajo">Bajo objetivo</button>
-      <button data-f="cambios">Con cambios</button>
-      <button data-f="todos">Todos</button>
-    </div>
-
-    <div id="lista"><div class="estado-lista">Cargando…</div></div>
-  </main>
-
-  <div id="barraAcc">
-    <div class="in">
-      <div class="txt" id="barraTxt"></div>
-      <button class="btn-sec" id="btnGuardarTodo" disabled>Guardar</button>
-      <button class="btn" id="btnAplicar" disabled>Aplicar en ML</button>
-    </div>
+    <div class="modal-cuerpo" id="colsLista"></div>
   </div>
 </div>
 
-<!-- Hoja: vista previa y aplicación en ML -->
-<div class="hoja-overlay" id="hoja">
-  <div class="hoja">
-    <div class="top"><h3 id="hojaTitulo">Aplicar precios en Mercado Libre</h3><button class="btn-sec" id="hojaCerrar">Cerrar</button></div>
-    <div class="cuerpo" id="hojaCuerpo"></div>
-    <div class="pie" id="hojaPie"></div>
+<div id="hoja" class="hoja">
+  <div class="hoja-box">
+    <div class="hoja-cab"><b id="hojaTitulo"></b><button class="btn-sec" id="hojaCerrar">Cerrar</button></div>
+    <div class="hoja-cuerpo" id="hojaCuerpo"></div>
+    <div class="hoja-pie" id="hojaPie"></div>
   </div>
 </div>
 
 <div id="toast"></div>
 
 <script>
-const APP_VERSION = '2026-11-19.1';
+'use strict';
+const APP_VERSION = '2026-12-05.1';
 const SUPABASE_URL = 'https://kvewsxrfogosjwehookj.supabase.co';
-const API = SUPABASE_URL + '/functions/v1/pricing-data';
-const API_PRECIOS = SUPABASE_URL + '/functions/v1/ml-precios-bulk';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2ZXdzeHJmb2dvc2p3ZWhvb2tqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3OTA2OTksImV4cCI6MjEwMTM2NjY5OX0.6oyDPFG_8hAAULXCUn6uO7C-abxMSOxxMFFJ_xBFZHY';
-const CAMPOS = ['costo', 'margen_obj', 'comision', 'cargo_fijo', 'logistica', 'promo'];
-const CAMPOS_PCT = ['margen_obj', 'comision', 'promo'];
-const ETIQUETAS = { costo: 'Costo real', margen_obj: 'Margen objetivo', comision: 'Comisión ML', cargo_fijo: 'Cargo fijo ML', logistica: 'Logística x u.', promo: 'Promo' };
+const API_DATA = SUPABASE_URL + '/functions/v1/pricing-data';       // refrescar tarifas del motor + log de aplicaciones
+const API_PRECIOS = SUPABASE_URL + '/functions/v1/ml-precios-bulk'; // vista previa y aplicación de precios en ML
 const TANDA_PREVIEW = 12, TANDA_APLICAR = 12, MIN_UNIDADES_MAYORISTA = 5;
+const LS_KEY = 'coraz_pricing_planilla_v1';
+
+// ---------------- Columnas (letras y encabezados del Excel maestro) ----------------
+// t: key (clave) · in (se carga a mano) · calc (fórmula). f: formato.
+const COLS_P = [
+  { l:'A',  h:'Sistema', k:'sistema', t:'calc', f:'txt', w:105, na:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[SISTEMA])' },
+  { l:'B',  h:'Categoria', k:'categoria', t:'in', f:'txt', w:115 },
+  { l:'C',  h:'MARCA', k:'marca', t:'calc', f:'txt', w:95, na:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[MARCA])' },
+  { l:'D',  h:'Ubicación', k:'ubicacion', t:'in', f:'txt', w:62 },
+  { l:'E',  h:'SKU GONDOLA', k:'sku', t:'key', f:'txt', w:88, def:1 },
+  { l:'F',  h:'Descripcion', k:'descripcion', t:'in', f:'txt', w:230, def:1 },
+  { l:'G',  h:'Sku Futuro', k:'sku_futuro', t:'calc', f:'txt', w:220, fx:'=CONCATENATE(D, "-", E, F)' },
+  { l:'H',  h:'CONTIENE NUEVA IMAGEN', k:'nueva_imagen', t:'in', f:'txt', w:85 },
+  { l:'I',  h:'Descripcion BDM', k:'descripcion_bdm', t:'calc', f:'txt', w:230, fx:'=CONCATENATE(T, " Y ", Z, " Y ", AE)' },
+  { l:'J',  h:'Ver en ML', k:'ver_en_ml', t:'calc', f:'link', w:76, fx:'=HYPERLINK("mercadolibre.com.ar/publicaciones?search=sku+" & E, "Ver en ML")' },
+  { l:'K',  h:'Precio EFECTIVO', k:'precio_efectivo', t:'calc', f:'money', w:98, def:1, fx:'=TRUNC(AO, 0)' },
+  { l:'L',  h:'Precio Tienda ONLINE MERCADOPAGO 10% comisión', k:'precio_tienda', t:'calc', f:'money', w:108, nopub:1, fx:'=IF(AI=1, TRUNC(AO * %TIENDA%, 0), "NOPUBLICADO")' },
+  { l:'M',  h:'Precio ML', k:'precio_ml', t:'calc', f:'money', w:98, nopub:1, dest:1, def:1, fx:'=IF(AJ=1, TRUNC(AW), "NOPUBLICADO")' },
+  { l:'N',  h:'Precio Mayorista ML min 5 u.', k:'precio_mayorista', t:'calc', f:'money', w:104, nopub:1, def:1, fx:'=IF(ISNUMBER(M), TRUNC(M * (1 - %MAY%/100)), "NOPUBLICADO")' },
+  { l:'O',  h:'APLICACIONES', k:'aplicaciones', t:'in', f:'txt', w:200, largo:1 },
+  { l:'P',  h:'anotaciones', k:'anotaciones', t:'in', f:'txt', w:160, largo:1 },
+  { l:'Q',  h:'CODIGO DE LA MARCA sku 1', k:'codigo_marca1', t:'calc', f:'txt', w:105, na:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[CODIGO DE LA MARCA])' },
+  { l:'R',  h:'EAN', k:'ean', t:'in', f:'txt', w:115 },
+  { l:'S',  h:'SKU BASE DATOS 1', k:'bd1', t:'in', f:'code', w:78, def:1 },
+  { l:'T',  h:'DESCRIPCION BASE DATOS 1', k:'desc1', t:'calc', f:'txt', w:215, na:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[DESCRIPCION])' },
+  { l:'U',  h:'PROVEEDOR 1', k:'prov1', t:'calc', f:'txt', w:95, na:1, def:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[PROVEEDOR])' },
+  { l:'V',  h:'CODIGO PROVEEDOR 1', k:'codprov1', t:'calc', f:'txt', w:100, na:1, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[CODIGO PROVEEDOR])' },
+  { l:'W',  h:'MULTIPLO BASE DATOS 1', k:'mult1', t:'in', f:'num', w:70, def:1 },
+  { l:'X',  h:'COSTO 1', k:'costo1', t:'calc', f:'money', w:92, fx:'=XLOOKUP(S, BDM[CODIGO MAESTRO], BDM[PRECIO COSTO PESOS], 0) * W' },
+  { l:'Y',  h:'SKU BASE DATOS 2', k:'bd2', t:'in', f:'code', w:78 },
+  { l:'Z',  h:'DESCRIPCION BASE DATOS 2', k:'desc2', t:'calc', f:'txt', w:200, fx:'=XLOOKUP(Y, BDM[CODIGO MAESTRO], BDM[DESCRIPCION], "")' },
+  { l:'AA', h:'PROVEEDOR 2', k:'prov2', t:'calc', f:'txt', w:95, fx:'=XLOOKUP(Y, BDM[CODIGO MAESTRO], BDM[PROVEEDOR], "")' },
+  { l:'AB', h:'MULTIPLO BASE DATOS 2', k:'mult2', t:'in', f:'num', w:70 },
+  { l:'AC', h:'COSTO 2', k:'costo2', t:'calc', f:'money', w:92, fx:'=XLOOKUP(Y, BDM[CODIGO MAESTRO], BDM[PRECIO COSTO PESOS], 0) * AB' },
+  { l:'AD', h:'SKU BASE DATOS 3', k:'bd3', t:'in', f:'code', w:78 },
+  { l:'AE', h:'DESCRIPCION BASE DATOS 3', k:'desc3', t:'calc', f:'txt', w:200, fx:'=XLOOKUP(AD, BDM[CODIGO MAESTRO], BDM[DESCRIPCION], "")' },
+  { l:'AF', h:'PROVEEDOR 3', k:'prov3', t:'calc', f:'txt', w:95, fx:'=XLOOKUP(AD, BDM[CODIGO MAESTRO], BDM[PROVEEDOR], "")' },
+  { l:'AG', h:'MULTIPLO BASE DATOS 3', k:'mult3', t:'in', f:'num', w:70 },
+  { l:'AH', h:'COSTO 3', k:'costo3', t:'calc', f:'money', w:92, fx:'=XLOOKUP(AD, BDM[CODIGO MAESTRO], BDM[PRECIO COSTO PESOS], 0) * AG' },
+  { l:'AI', h:'PUBLICADA EN tienda??', k:'pub_tienda', t:'in', f:'flag', w:70 },
+  { l:'AJ', h:'PUBLICADA EN ML?', k:'pub_ml', t:'in', f:'flag', w:70, def:1 },
+  { l:'AL', h:'COSTO', k:'costo', t:'calc', f:'money', w:98, def:1, fx:'=SUM(X, AC, AH)' },
+  { l:'AM', h:'MARGEN', k:'margen', t:'in', f:'pct', w:72, def:1 },
+  { l:'AN', h:'CUENTA MRGN', k:'cuenta_mrgn', t:'calc', f:'pct', w:72, fx:'=1 - AM' },
+  { l:'AO', h:'PRECIO EFECTIVO', k:'precio_efectivo_calc', t:'calc', f:'money2', w:104, def:1, fx:'=AL / AN' },
+  { l:'AP', h:'COMISION CATEGORIA ML', k:'comision_cat', t:'in', f:'pct', w:78, def:1 },
+  { l:'AQ', h:'6 sin int 12.9 comision', k:'com_cuotas', t:'in', f:'pct', w:78 },
+  { l:'AR', h:'porcentaje extra', k:'pct_extra', t:'in', f:'pct', w:78, def:1 },
+  { l:'AS', h:'SUMA COMISIONES', k:'suma_com', t:'calc', f:'pct', w:78, fx:'=AP + AQ + AR' },
+  { l:'AT', h:'BANDA ACTIVA', k:'banda_activa', t:'calc', f:'txt', w:148, def:1, fx:'=IF(AO < LIMITE_A*(1-AS) - CF_A, "BANDA A", IF(AO < LIMITE_B*(1-AS) - CF_B, "BANDA B", "BANDA C"))' },
+  { l:'AU', h:'COSTO ENVIO GRATIS', k:'costo_envio_gratis', t:'calc', f:'money', w:88, fx:'=COSTO_ENVIO' },
+  { l:'AV', h:'UMBRAL ENVIO GRATIS', k:'umbral_envio_gratis', t:'calc', f:'money', w:88, fx:'=LIMITE_C' },
+  { l:'AW', h:'Precio ML (sin truncar)', k:'precio_ml_calc', t:'calc', f:'money2', w:108, fx:'=MAX(PRECIO_MIN, IF(banda A, IF(AY >= AV, AY + AU - CF_A, AY), IF(banda B, IF(AZ >= AV, AZ + AU - CF_B, AZ), IF(BA >= AV, BA + AU - CF_C, BA))))' },
+  { l:'AX', h:'trae descripcion', k:'trae_descripcion', t:'calc', f:'txt', w:200, fx:'=I' },
+  { l:'AY', h:'PRECIO ESC A', k:'esc_a', t:'calc', f:'money2', w:100, fx:'=(AO + CF_A) / (1 - AS)' },
+  { l:'AZ', h:'PRECIO ESC B', k:'esc_b', t:'calc', f:'money2', w:100, fx:'=(AO + CF_B) / (1 - AS)' },
+  { l:'BA', h:'PRECIO ESC C', k:'esc_c', t:'calc', f:'money2', w:100, fx:'=(AO + CF_C) / (1 - AS)' },
+  { l:'★1', h:'ML hoy (publicado)', k:'ml_hoy', t:'calc', f:'money', w:98, motor:1, def:1, fx:'Precio de lista promedio publicado en ML (foto del motor: %TARIFAS%)' },
+  { l:'★2', h:'Objetivo motor nuevo', k:'motor_obj', t:'calc', f:'money', w:100, motor:1, def:1, fx:'Precio de lista objetivo del motor nuevo: costo real (última compra o BBA + IIBB), comisión, cargo fijo y logística reales de ML, margen objetivo' },
+  { l:'★3', h:'Precio ML vs motor', k:'dif_motor', t:'calc', f:'pctsig', w:86, motor:1, def:1, fx:'=M / Objetivo motor - 1' },
+  { l:'★4', h:'Ventas 60 días (u.)', k:'u60', t:'calc', f:'num', w:76, motor:1, def:1, fx:'Unidades vendidas en los últimos 60 días (motor)' },
+];
+const COLS_B = [
+  { l:'A', h:'SISTEMA', k:'sistema', t:'in', f:'txt', w:105, def:1 },
+  { l:'B', h:'CATEGORIA', k:'categoria', t:'in', f:'txt', w:115, def:1 },
+  { l:'C', h:'PROVEEDOR', k:'proveedor', t:'in', f:'txt', w:95, def:1 },
+  { l:'D', h:'CODIGO PROVEEDOR', k:'codigo_proveedor', t:'in', f:'txt', w:95, def:1 },
+  { l:'E', h:'CODIGO MAESTRO', k:'codigo_maestro', t:'key', f:'txt', w:80, def:1 },
+  { l:'F', h:'DESCRIPCION', k:'descripcion', t:'in', f:'txt', w:250, def:1 },
+  { l:'G', h:'MARCA', k:'marca', t:'in', f:'txt', w:95, def:1 },
+  { l:'H', h:'CODIGO DE LA MARCA separar con guion', k:'codigo_marca', t:'in', f:'txt', w:105, def:1 },
+  { l:'I', h:'PRECIO (NO SE TOCA)', k:'precio_sin_iva', t:'calc', f:'money2', w:104, def:1, fx:'=L * 0,8264' },
+  { l:'J', h:'IVA', k:'iva', t:'in', f:'pct', w:58, def:1 },
+  { l:'K', h:'DESCUENTO', k:'descuento', t:'in', f:'pct', w:68, def:1 },
+  { l:'L', h:'PRECIO COSTO PESOS (NO SE TOCA)', k:'precio_costo_pesos', t:'calc', f:'money2', w:112, dest:1, def:1, fx:'=M * N * P' },
+  { l:'M', h:'PRECIO PAQUETE DÓLAR', k:'precio_paquete_usd', t:'in', f:'usd', w:92, def:1 },
+  { l:'N', h:'DÓLAR OFICIAL', k:'dolar_oficial', t:'in', f:'money', w:82, def:1 },
+  { l:'O', h:'FECHA DE ACTUALIZACION', k:'fecha_actualizacion', t:'in', f:'date', w:92, def:1 },
+  { l:'P', h:'CANT QUE SE VENDE', k:'cant_que_se_vende', t:'in', f:'num', w:68, def:1 },
+  { l:'Q', h:'MINIMO DE COMPRA AL PROVEEDOR', k:'minimo_compra', t:'in', f:'num', w:78 },
+  { l:'R', h:'CANT X BULTO', k:'cant_x_bulto', t:'in', f:'num', w:68 },
+  { l:'S', h:'COMENTARIO', k:'comentario', t:'in', f:'txt', w:180 },
+  { l:'★', h:'Usado en SKUs', k:'usado_en', t:'calc', f:'txt', w:150, motor:1, def:1, fx:'SKUs de PRODUCTOS que usan este código (SKU BASE DATOS 1, 2 o 3)' },
+];
+const PARAMS_HOJA = [
+  ['hoja_cf_a', 'CF_A · cargo fijo ML, banda A', 'money'],
+  ['hoja_cf_b', 'CF_B · cargo fijo ML, banda B', 'money'],
+  ['hoja_cf_c', 'CF_C · cargo fijo ML, banda C', 'money'],
+  ['hoja_limite_a', 'LIMITE_A · tope de precio banda A', 'money'],
+  ['hoja_limite_b', 'LIMITE_B · tope de precio banda B', 'money'],
+  ['hoja_limite_c', 'LIMITE_C · umbral de envío gratis', 'money'],
+  ['hoja_costo_envio', 'COSTO_ENVIO · envío gratis que se suma', 'money'],
+  ['hoja_precio_min', 'PRECIO_MIN · precio mínimo', 'money'],
+  ['hoja_desc_mayorista_pct', '% de descuento mayorista (columna N)', 'num'],
+  ['hoja_factor_tienda', 'Factor del precio tienda online (columna L)', 'num'],
+];
+const PARAM_DEF = { hoja_cf_a:1255, hoja_cf_b:2500, hoja_cf_c:3030, hoja_limite_a:16000, hoja_limite_b:24000, hoja_limite_c:33000,
+  hoja_costo_envio:7000, hoja_precio_min:1000, hoja_desc_mayorista_pct:7.5, hoja_factor_tienda:1.15, hoja_modo_paralelo:1 };
+
+const HOJAS = {
+  P: { cols: COLS_P, tabla: 'maestro_productos', clave: 'sku', nombre: 'PRODUCTOS' },
+  B: { cols: COLS_B, tabla: 'maestro_bdm', clave: 'codigo_maestro', nombre: 'BDM' },
+};
+const FILTROS = {
+  P: [['todas', 'Todas las filas'], ['ml', 'Publicadas en ML'], ['ventas', 'Con ventas (60 días)'], ['motor', 'Precio ML vs motor > 3%'], ['cambios', 'Con cambios sin guardar'], ['na', 'Con código BDM inexistente']],
+  B: [['todas', 'Todas las filas'], ['usados', 'Usados en PRODUCTOS'], ['sin_uso', 'Sin usar'], ['sin_costo', 'Sin costo calculado'], ['cambios', 'Con cambios sin guardar']],
+};
 
 if (typeof window.supabase === 'undefined') {
   document.getElementById('cdnFail').classList.add('show');
@@ -260,59 +399,761 @@ if (typeof window.supabase === 'undefined') {
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ---------------- Estado ----------------
-let AUTH = null;
-let arrancado = false;
-let SKUS = [];               // de pricing-data (fn_pricing_base)
-let MAPA = new Map();        // sku -> objeto
-let PARAM = { ml_retenciones_pct: 0.031, ml_umbral_envio_gratis: 33000 };
-let EDIT = {};               // sku -> { campo: valor | null } cambios sin guardar
-let SEL = new Set();         // skus marcados para aplicar
-let ABIERTOS = new Set();    // skus con el desglose abierto
-let filtro = 'ventas';
-let TARIFAS_AT = null;
+let AUTH = null, arrancado = false;
+const P = new Map(), B = new Map();          // filas de la base (sin cambios)
+const EDIT = { P: new Map(), B: new Map() }; // clave -> { campo: valor } sin guardar
+let PRM = {}, PRM_DESC = {};
+const MOTOR = new Map();
+let MOTOR_AT = null;
+let USADO = new Map();                       // codigo BDM -> [skus]
+let UNDO = [];
+const SEL = new Set();                       // SKUs marcados para aplicar en ML
+let hoja = 'P';
+let vistaCards = window.matchMedia('(max-width: 760px)').matches;
+let ROWS = [], VCOLS = [];
+let SELC = null;                             // { r: clave, k: campo }
+let editando = null;                         // { r, k, input }
+let orden = { P: null, B: null };            // { k, dir }
+const ABIERTAS = new Set();
+let VIS = cargarVisibles();
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const fmt$ = (n) => (n === null || n === undefined || !isFinite(n)) ? '—' : new Intl.NumberFormat('es-AR', { style:'currency', currency:'ARS', maximumFractionDigits:0 }).format(Math.round(n));
-const fmtPct = (n, d = 1) => (n === null || n === undefined || !isFinite(n)) ? '—' : new Intl.NumberFormat('es-AR', { maximumFractionDigits:d, minimumFractionDigits:0 }).format(n * 100) + '%';
-const fmtSigno = (n) => (n > 0 ? '+' : '') ;
 const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-const skuId = (sku) => 'k_' + String(sku).replace(/[^a-zA-Z0-9]/g, '_');
-
-// "1.234,5" / "1234.5" / "35%" -> número (null si vacío, NaN si inválido)
-function parseNum(txt) {
-  let s = String(txt ?? '').trim().replace(/\$|%|\s/g, '');
-  if (s === '') return null;
-  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
-  const n = Number(s);
-  return isFinite(n) ? n : NaN;
-}
-function inputDe(campo, v) {
-  if (v === null || v === undefined || !isFinite(v)) return '';
-  if (CAMPOS_PCT.includes(campo)) return String(Math.round(v * 10000) / 100).replace('.', ',');
-  return String(Math.round(v));
-}
-function redondearSug(x) {
-  if (!(x > 0)) return null;
-  if (x >= 10000) return Math.ceil(x / 100) * 100;
-  if (x >= 1000) return Math.ceil(x / 10) * 10;
-  return Math.ceil(x);
-}
+const NF0 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
+const NF2 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NF4 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 4 });
+const fmt$ = (n) => (n === null || n === undefined || !isFinite(n)) ? '—' : '$ ' + NF0.format(Math.round(n));
+const esNum = (v) => v !== null && v !== undefined && v !== '' && isFinite(Number(v));
+const num = (v) => esNum(v) ? Number(v) : null;
+const hoyISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 
 function toast(msg, tipo = '') {
   const t = $('toast'); t.textContent = msg; t.className = 'show ' + tipo;
-  clearTimeout(t._tm); t._tm = setTimeout(() => t.className = '', tipo === 'error' ? 5000 : 2500);
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.className = '', tipo === 'error' ? 5500 : 2600);
+}
+function cargarVisibles() {
+  try { const j = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (j && j.P && j.B) return j; } catch (_) { /* sin storage */ }
+  return { P: COLS_P.filter(c => c.def).map(c => c.k), B: COLS_B.filter(c => c.def).map(c => c.k) };
+}
+function guardarVisibles() { try { localStorage.setItem(LS_KEY, JSON.stringify(VIS)); } catch (_) { /* sin storage */ } }
+
+// "1.234,5" / "1234.5" / "35%" -> número (null si vacío, NaN si inválido)
+function parseNum(txt) {
+  let s = String(txt ?? '').trim().replace(/\$|%|US|\s/gi, '');
+  if (s === '') return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function parseFecha(txt) {
+  const s = String(txt ?? '').trim().toLowerCase();
+  if (!s) return null;
+  if (s === 'hoy') return hoyISO();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return s;
+  m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (!m) return NaN;
+  const a = m[3].length === 2 ? '20' + m[3] : m[3];
+  return `${a}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
 }
 
+// ---------------- Cálculo (mismas fórmulas que el Excel y que la vista v_maestro_productos) ----------------
+const prm = (k) => num(PRM[k]) ?? PARAM_DEF[k];
+function filaEf(h, clave) {
+  const base = h === 'P' ? P.get(clave) : B.get(clave);
+  if (!base) return null;
+  const e = EDIT[h].get(clave);
+  return e ? { ...base, ...e } : base;
+}
+function costoPesosB(b) {
+  if (!b) return null;
+  if (esNum(b.costo_pesos_manual)) return Number(b.costo_pesos_manual);
+  const u = num(b.precio_paquete_usd), d = num(b.dolar_oficial), c = num(b.cant_que_se_vende);
+  return (u === null || d === null || c === null) ? null : u * d * c;
+}
+function calcB(cod) {
+  const b = filaEf('B', cod); if (!b) return null;
+  const cp = costoPesosB(b);
+  return { ...b, precio_costo_pesos: cp, precio_sin_iva: cp === null ? null : cp * 0.8264, usado_en: (USADO.get(cod) || []).join(', ') };
+}
+function bandaTxt(letra, cf) { return letra ? `BANDA ${letra}  ·  CF $${NF0.format(cf)}` : null; }
+function calcP(sku) {
+  const p = filaEf('P', sku); if (!p) return null;
+  const cf_a = prm('hoja_cf_a'), cf_b = prm('hoja_cf_b'), cf_c = prm('hoja_cf_c');
+  const lim_a = prm('hoja_limite_a'), lim_b = prm('hoja_limite_b'), lim_c = prm('hoja_limite_c');
+  const envio = prm('hoja_costo_envio'), pmin = prm('hoja_precio_min'), desc_may = prm('hoja_desc_mayorista_pct'), f_tienda = prm('hoja_factor_tienda');
+  const cod = (v) => (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim();
+  const c1 = cod(p.bd1), c2 = cod(p.bd2), c3 = cod(p.bd3);
+  const b1 = c1 ? filaEf('B', c1) : null, b2 = c2 ? filaEf('B', c2) : null, b3 = c3 ? filaEf('B', c3) : null;
+  const costo1 = (b1 ? (costoPesosB(b1) ?? 0) : 0) * (num(p.mult1) ?? 0);
+  const costo2 = (b2 ? (costoPesosB(b2) ?? 0) : 0) * (num(p.mult2) ?? 0);
+  const costo3 = (b3 ? (costoPesosB(b3) ?? 0) : 0) * (num(p.mult3) ?? 0);
+  const costo = costo1 + costo2 + costo3;
+  const cuenta = 1 - (num(p.margen) ?? 0);
+  const suma = (num(p.comision_cat) ?? 0) + (num(p.com_cuotas) ?? 0) + (num(p.pct_extra) ?? 0);
+  const pe = cuenta !== 0 ? costo / cuenta : null;
+  const den = 1 - suma;
+  const esc = (cf) => (pe === null || den === 0) ? null : (pe + cf) / den;
+  const ea = esc(cf_a), eb = esc(cf_b), ec = esc(cf_c);
+  let banda = null;
+  if (pe !== null) banda = pe < lim_a * (1 - suma) - cf_a ? 'A' : (pe < lim_b * (1 - suma) - cf_b ? 'B' : 'C');
+  let pml = null;
+  if (banda) {
+    const e = banda === 'A' ? ea : banda === 'B' ? eb : ec;
+    const cf = banda === 'A' ? cf_a : banda === 'B' ? cf_b : cf_c;
+    pml = e === null ? pmin : Math.max(pmin, e >= lim_c ? e + envio - cf : e);
+  }
+  const pubML = num(p.pub_ml) === 1, pubT = num(p.pub_tienda) === 1;
+  const precio_ml = pubML && pml !== null ? Math.trunc(pml) : null;
+  const m = MOTOR.get(sku) || null;
+  const desc1 = b1 ? (b1.descripcion ?? '') : '';
+  const desc_bdm = `${desc1} Y ${b2 ? (b2.descripcion ?? '') : ''} Y ${b3 ? (b3.descripcion ?? '') : ''}`;
+  return {
+    ...p,
+    sistema: b1?.sistema ?? null, marca: b1?.marca ?? null, codigo_marca1: b1?.codigo_marca ?? null,
+    desc1: b1?.descripcion ?? null, prov1: b1?.proveedor ?? null, codprov1: b1?.codigo_proveedor ?? null,
+    desc2: b2?.descripcion ?? '', prov2: b2?.proveedor ?? '', desc3: b3?.descripcion ?? '', prov3: b3?.proveedor ?? '',
+    bd1_na: !!c1 && !b1, bd2_na: !!c2 && !b2, bd3_na: !!c3 && !b3,
+    costo1, costo2, costo3, costo, cuenta_mrgn: cuenta, suma_com: suma,
+    precio_efectivo_calc: pe, esc_a: ea, esc_b: eb, esc_c: ec, banda,
+    banda_activa: bandaTxt(banda, banda === 'A' ? cf_a : banda === 'B' ? cf_b : cf_c),
+    precio_ml_calc: pml,
+    sku_futuro: `${p.ubicacion ?? ''}-${p.sku}${p.descripcion ?? ''}`,
+    descripcion_bdm: desc_bdm, trae_descripcion: desc_bdm,
+    ver_en_ml: 'https://www.mercadolibre.com.ar/publicaciones?page=1&sort=J336DEFAULT&search=sku+' + encodeURIComponent(p.sku),
+    precio_efectivo: pe === null ? null : Math.trunc(pe),
+    precio_tienda: pubT && pe !== null ? Math.trunc(pe * f_tienda) : null,
+    precio_ml,
+    precio_mayorista: precio_ml !== null ? Math.trunc(precio_ml * (1 - desc_may / 100)) : null,
+    costo_envio_gratis: envio, umbral_envio_gratis: lim_c,
+    ml_hoy: m ? num(m.precio_lista_ml) : null,
+    motor_obj: m ? num(m.precio_lista_obj) : null,
+    dif_motor: (m && precio_ml !== null && num(m.precio_lista_obj)) ? precio_ml / Number(m.precio_lista_obj) - 1 : null,
+    u60: m ? num(m.u60) : null,
+  };
+}
+const calcFila = (h, clave) => h === 'P' ? calcP(clave) : calcB(clave);
+function reindexUsado() {
+  USADO = new Map();
+  for (const sku of P.keys()) {
+    const p = filaEf('P', sku);
+    for (const c of [p.bd1, p.bd2, p.bd3]) {
+      const k = (c === null || c === undefined) ? '' : String(c).trim();
+      if (!k) continue;
+      if (!USADO.has(k)) USADO.set(k, []);
+      if (!USADO.get(k).includes(sku)) USADO.get(k).push(sku);
+    }
+  }
+}
+
+// ---------------- Formato ----------------
+function textoCelda(col, row) {
+  const v = row[col.k];
+  if (col.na && row.bd1_na) return { t: '#N/A', err: 1 };
+  if (col.k === 'bd1' && row.bd1_na) return { t: String(v), err: 1 };
+  if (col.k === 'bd2' && row.bd2_na) return { t: String(v), err: 1 };
+  if (col.k === 'bd3' && row.bd3_na) return { t: String(v), err: 1 };
+  if (col.nopub && (v === null || v === undefined)) return { t: 'NOPUBLICADO', nopub: 1 };
+  return { t: fmtValor(col.f, v) };
+}
+function fmtValor(f, v) {
+  if (v === null || v === undefined || v === '') return '';
+  switch (f) {
+    case 'money': return esNum(v) ? '$ ' + NF0.format(Math.round(Number(v))) : String(v);
+    case 'money2': return esNum(v) ? '$ ' + NF2.format(Number(v)) : String(v);
+    case 'usd': return esNum(v) ? 'US$ ' + NF4.format(Number(v)) : String(v);
+    case 'pct': return esNum(v) ? NF4.format(Math.round(Number(v) * 1e6) / 1e4) + '%' : String(v);
+    case 'pctsig': return esNum(v) ? (v > 0 ? '+' : '') + NF2.format(Number(v) * 100) + '%' : '';
+    case 'num': return esNum(v) ? NF4.format(Number(v)) : String(v);
+    case 'flag': return esNum(v) ? String(Number(v)) : String(v);
+    case 'date': { const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v); }
+    case 'link': return 'Ver en ML';
+    default: return String(v);
+  }
+}
+function valorParaEditar(col, v) {
+  if (v === null || v === undefined) return '';
+  if (col.f === 'pct') return esNum(v) ? String(Math.round(Number(v) * 1e6) / 1e4).replace('.', ',') : String(v);
+  if (['money', 'money2', 'usd', 'num', 'flag'].includes(col.f)) return esNum(v) ? String(v).replace('.', ',') : String(v);
+  if (col.f === 'date') return fmtValor('date', v);
+  return String(v);
+}
+// texto escrito -> valor para la base. Devuelve { ok, v } o { ok:false, msg }
+function parsearEntrada(col, txt) {
+  const s = String(txt ?? '');
+  if (s.trim() === '') return { ok: true, v: null };
+  switch (col.f) {
+    case 'pct': { const n = parseNum(s); return Number.isNaN(n) ? { ok: false, msg: 'Porcentaje inválido' } : { ok: true, v: n / 100 }; }
+    case 'money': case 'money2': case 'usd': case 'num': { const n = parseNum(s); return Number.isNaN(n) ? { ok: false, msg: 'Número inválido' } : { ok: true, v: n }; }
+    case 'flag': { const t = norm(s); if (['1', 'si', 'x', 'true', 's'].includes(t)) return { ok: true, v: 1 }; if (['0', 'no', 'false', 'n'].includes(t)) return { ok: true, v: 0 }; return { ok: false, msg: 'Usá 1 (sí) o 0 (no)' }; }
+    case 'date': { const d = parseFecha(s); return Number.isNaN(d) ? { ok: false, msg: 'Fecha inválida (dd/mm/aaaa)' } : { ok: true, v: d }; }
+    case 'code': return { ok: true, v: s.trim().replace(/\.0+$/, '') };
+    default: return { ok: true, v: s };
+  }
+}
+function textoFormula(col) {
+  return (col.fx || '').replace('%MAY%', String(prm('hoja_desc_mayorista_pct')).replace('.', ','))
+    .replace('%TIENDA%', String(prm('hoja_factor_tienda')).replace('.', ','))
+    .replace('%TARIFAS%', MOTOR_AT ? new Date(MOTOR_AT).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : 'sin datos');
+}
+
+// ---------------- Cambios / deshacer ----------------
+function valorBase(h, clave, k) { const b = h === 'P' ? P.get(clave) : B.get(clave); return b ? b[k] : undefined; }
+function iguales(a, b) {
+  if ((a === null || a === undefined || a === '') && (b === null || b === undefined || b === '')) return true;
+  if (esNum(a) && esNum(b)) return Math.abs(Number(a) - Number(b)) < 1e-9;
+  return String(a) === String(b);
+}
+function setEdit(h, clave, k, v, registrar = true) {
+  const m = EDIT[h];
+  const prevTenia = m.has(clave) && Object.prototype.hasOwnProperty.call(m.get(clave), k);
+  const prevVal = prevTenia ? m.get(clave)[k] : undefined;
+  if (registrar) UNDO.push({ h, clave, k, prevTenia, prevVal });
+  if (UNDO.length > 500) UNDO.shift();
+  if (iguales(v, valorBase(h, clave, k))) {
+    if (m.has(clave)) { delete m.get(clave)[k]; if (!Object.keys(m.get(clave)).length) m.delete(clave); }
+  } else {
+    if (!m.has(clave)) m.set(clave, {});
+    m.get(clave)[k] = v;
+  }
+  if (h === 'P' && ['bd1', 'bd2', 'bd3'].includes(k)) reindexUsado();
+}
+function deshacer() {
+  const u = UNDO.pop(); if (!u) return;
+  const m = EDIT[u.h];
+  if (u.prevTenia) { if (!m.has(u.clave)) m.set(u.clave, {}); m.get(u.clave)[u.k] = u.prevVal; }
+  else if (m.has(u.clave)) { delete m.get(u.clave)[u.k]; if (!Object.keys(m.get(u.clave)).length) m.delete(u.clave); }
+  if (u.h === 'P' && ['bd1', 'bd2', 'bd3'].includes(u.k)) reindexUsado();
+  repintarTrasCambio(u.h, u.clave);
+  actualizarBotones();
+}
+function esSucio(h, clave, k) { const e = EDIT[h].get(clave); return !!e && Object.prototype.hasOwnProperty.call(e, k); }
+function cantCambios() { let n = 0; for (const h of ['P', 'B']) for (const e of EDIT[h].values()) n += Object.keys(e).length; return n; }
+
+// ---------------- Filas visibles ----------------
+function columnasVisibles(h) {
+  const cols = HOJAS[h].cols;
+  const key = cols.find(c => c.t === 'key');
+  return [key, ...cols.filter(c => c.t !== 'key' && VIS[h].includes(c.k))];
+}
+function calcularFilas() {
+  const h = hoja;
+  const q = norm($('buscar').value);
+  const f = $('filtro').value || 'todas';
+  const claves = [...(h === 'P' ? P.keys() : B.keys())];
+  let filas = claves.map(c => calcFila(h, c)).filter(Boolean);
+  if (q) {
+    const campos = h === 'P' ? ['sku', 'descripcion', 'prov1', 'descripcion_bdm', 'categoria', 'bd1', 'bd2', 'bd3', 'codprov1', 'marca']
+                             : ['codigo_maestro', 'descripcion', 'proveedor', 'marca', 'codigo_proveedor', 'codigo_marca', 'categoria', 'usado_en'];
+    filas = filas.filter(r => campos.some(k => norm(r[k]).includes(q)));
+  }
+  const conCambios = (r) => EDIT[h].has(h === 'P' ? r.sku : r.codigo_maestro);
+  if (h === 'P') {
+    if (f === 'ml') filas = filas.filter(r => num(r.pub_ml) === 1);
+    if (f === 'ventas') filas = filas.filter(r => (r.u60 || 0) > 0);
+    if (f === 'motor') filas = filas.filter(r => r.dif_motor !== null && Math.abs(r.dif_motor) > 0.03);
+    if (f === 'na') filas = filas.filter(r => r.bd1_na || r.bd2_na || r.bd3_na);
+  } else {
+    if (f === 'usados') filas = filas.filter(r => r.usado_en);
+    if (f === 'sin_uso') filas = filas.filter(r => !r.usado_en);
+    if (f === 'sin_costo') filas = filas.filter(r => !(r.precio_costo_pesos > 0));
+  }
+  if (f === 'cambios') filas = filas.filter(conCambios);
+  const o = orden[h];
+  if (o) {
+    filas.sort((a, b) => {
+      const va = a[o.k], vb = b[o.k];
+      const na = va === null || va === undefined || va === '', nb = vb === null || vb === undefined || vb === '';
+      if (na && nb) return 0; if (na) return 1; if (nb) return -1;
+      const r = (esNum(va) && esNum(vb)) ? Number(va) - Number(vb) : String(va).localeCompare(String(vb), 'es', { numeric: true });
+      return o.dir === 'asc' ? r : -r;
+    });
+  } else {
+    filas.sort((a, b) => (num(a.orden) ?? 1e9) - (num(b.orden) ?? 1e9));
+  }
+  ROWS = filas.map(r => h === 'P' ? r.sku : r.codigo_maestro);
+  return filas;
+}
+
+// ---------------- Planilla ----------------
+const idFila = (clave) => 'f_' + String(clave).replace(/[^a-zA-Z0-9]/g, '_') + '_' + hashCorto(String(clave));
+function hashCorto(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+
+function pintarPlanilla() {
+  const h = hoja;
+  const filas = calcularFilas();
+  VCOLS = columnasVisibles(h);
+  const ancho = 62 + VCOLS.reduce((a, c) => a + c.w, 0);
+  const o = orden[h];
+  let html = `<table class="grid" style="width:${ancho}px"><colgroup><col style="width:62px">${VCOLS.map(c => `<col style="width:${c.w}px">`).join('')}</colgroup>`;
+  html += `<thead><tr class="letras"><th class="rn"></th>${VCOLS.map(c => `<th class="${c.t === 'key' ? 'k' : ''}">${esc(c.l)}</th>`).join('')}</tr>`;
+  html += `<tr class="nombres"><th class="rn">${h === 'P' ? '<input type="checkbox" id="selTodos" title="Marcar las filas visibles publicadas en ML">' : '#'}</th>${VCOLS.map(c =>
+    `<th class="${c.t === 'key' ? 'k' : ''} ${c.t === 'calc' ? 'calc' : ''} ${c.motor ? 'motor' : ''}" data-k="${c.k}" title="${esc(c.h)}${c.t === 'calc' ? ' (fórmula)' : ''} · clic para ordenar">${esc(c.h)}${o && o.k === c.k ? ` <span class="ord">${o.dir === 'asc' ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead><tbody>`;
+  html += filas.map(r => filaHTML(h, r)).join('');
+  html += '</tbody></table>';
+  if (!filas.length) html += '<div class="vacio">No hay filas con ese filtro.</div>';
+  $('gridWrap').innerHTML = html;
+  $('tabInfo').textContent = `${filas.length} de ${h === 'P' ? P.size : B.size} filas`;
+  pintarFx();
+}
+function filaHTML(h, r) {
+  const clave = h === 'P' ? r.sku : r.codigo_maestro;
+  const marcada = h === 'P' && SEL.has(clave);
+  let tds = `<td class="rn">${h === 'P' ? `<input type="checkbox" data-sel="${esc(clave)}" ${marcada ? 'checked' : ''}>` : ''}${esc(r.orden ?? '')}</td>`;
+  for (const c of VCOLS) tds += celdaHTML(h, r, c, clave);
+  return `<tr id="${idFila(clave)}" data-r="${esc(clave)}" class="${marcada ? 'marcada' : ''}">${tds}</tr>`;
+}
+function celdaHTML(h, r, c, clave) {
+  const tc = textoCelda(c, r);
+  const cls = [c.t === 'key' ? 'k' : c.t === 'calc' ? (c.motor ? 'motor' : 'calc') : 'in'];
+  if (['money', 'money2', 'usd', 'pct', 'pctsig', 'num', 'flag'].includes(c.f)) cls.push('num');
+  if (c.dest) cls.push('dest');
+  if (tc.err) cls.push('err');
+  if (tc.nopub) cls.push('nopub');
+  if (esSucio(h, clave, c.k)) cls.push('sucio');
+  if (SELC && SELC.r === clave && SELC.k === c.k) cls.push('sel');
+  let contenido = esc(tc.t);
+  if (c.f === 'link' && r[c.k]) contenido = `<a href="${esc(r[c.k])}" target="_blank" rel="noopener">Ver en ML</a>`;
+  if (c.f === 'pctsig' && esNum(r[c.k])) contenido = `<span class="${r[c.k] >= 0 ? 'pos' : 'neg'}">${esc(tc.t)}</span>`;
+  const titulo = c.largo || (c.f === 'txt' && tc.t.length > 24) ? ` title="${esc(tc.t)}"` : '';
+  return `<td class="${cls.join(' ')}" data-k="${c.k}"${titulo}>${contenido}</td>`;
+}
+function repintarFila(h, clave) {
+  if (vistaCards) { repintarCard(h, clave); return; }
+  if (h !== hoja) return;
+  const tr = document.getElementById(idFila(clave));
+  if (!tr) return;
+  const r = calcFila(h, clave); if (!r) { tr.remove(); return; }
+  const tmp = document.createElement('tbody');
+  tmp.innerHTML = filaHTML(h, r);
+  tr.replaceWith(tmp.firstElementChild);
+}
+function repintarTrasCambio(h, clave) {
+  repintarFila(h, clave);
+  if (h === 'B' && hoja === 'P') for (const sku of (USADO.get(clave) || [])) repintarFila('P', sku);
+  if (h === 'P' && hoja === 'B') pintarVista();
+  pintarFx();
+}
+
+// Selección y edición
+function colDe(k) { return HOJAS[hoja].cols.find(c => c.k === k); }
+function seleccionar(clave, k, scroll = true) {
+  const prev = SELC;
+  SELC = { r: clave, k };
+  if (prev) { const td = celdaTd(prev.r, prev.k); if (td) td.classList.remove('sel'); }
+  const td = celdaTd(clave, k);
+  if (td) {
+    td.classList.add('sel');
+    if (scroll) {
+      const wrap = $('gridWrap'), tr = td.parentElement;
+      const top = tr.offsetTop - 65, bottom = tr.offsetTop + tr.offsetHeight;
+      if (top < wrap.scrollTop) wrap.scrollTop = top;
+      else if (bottom > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = bottom - wrap.clientHeight;
+      const izq = 62 + (colDe(k)?.t === 'key' ? 0 : (VCOLS[0]?.w || 0));
+      if (td.offsetLeft - izq < wrap.scrollLeft) wrap.scrollLeft = Math.max(0, td.offsetLeft - izq);
+      else if (td.offsetLeft + td.offsetWidth > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = td.offsetLeft + td.offsetWidth - wrap.clientWidth;
+    }
+  }
+  pintarFx();
+}
+function celdaTd(clave, k) { const tr = document.getElementById(idFila(clave)); return tr ? tr.querySelector(`td[data-k="${CSS.escape(k)}"]`) : null; }
+function pintarFx() {
+  const fxi = $('fxInput'), ref = $('fxRef');
+  if (!SELC || !['P', 'B'].includes(hoja)) { ref.textContent = '—'; fxi.value = ''; fxi.readOnly = true; return; }
+  const c = colDe(SELC.k); const r = calcFila(hoja, SELC.r);
+  if (!c || !r) { ref.textContent = '—'; fxi.value = ''; fxi.readOnly = true; return; }
+  ref.textContent = `${c.l}${r.orden ?? ''} · ${hoja === 'P' ? 'SKU' : 'Cód.'} ${SELC.r}`;
+  if (c.t === 'in') { fxi.readOnly = false; if (document.activeElement !== fxi) fxi.value = valorParaEditar(c, r[c.k]); }
+  else {
+    fxi.readOnly = true;
+    const val = r[c.k];
+    const exacto = esNum(val) && !Number.isInteger(Number(val)) ? `  →  ${String(Math.round(Number(val) * 1e6) / 1e6).replace('.', ',')}` : (c.t === 'calc' && val !== null && val !== undefined && val !== '' ? `  →  ${textoCelda(c, r).t}` : '');
+    fxi.value = c.t === 'key' ? String(r[c.k]) : textoFormula(c) + exacto;
+  }
+}
+function mover(dr, dc) {
+  if (!ROWS.length || !VCOLS.length) return;
+  if (!SELC) { seleccionar(ROWS[0], VCOLS[0].k); return; }
+  let i = ROWS.indexOf(SELC.r), j = VCOLS.findIndex(c => c.k === SELC.k);
+  if (i < 0) i = 0; if (j < 0) j = 0;
+  i = Math.max(0, Math.min(ROWS.length - 1, i + dr));
+  j = Math.max(0, Math.min(VCOLS.length - 1, j + dc));
+  seleccionar(ROWS[i], VCOLS[j].k);
+}
+function empezarEdicion(textoInicial) {
+  if (!SELC) return;
+  const c = colDe(SELC.k);
+  if (!c) return;
+  if (c.t === 'key') { toast(hoja === 'P' ? 'El SKU no se cambia desde acá (lo usan stock, ventas y compras).' : 'El código maestro no se cambia desde acá.'); return; }
+  if (c.t !== 'in') { toast('Es una celda con fórmula: se calcula sola.'); return; }
+  const td = celdaTd(SELC.r, SELC.k); if (!td) return;
+  const r = calcFila(hoja, SELC.r);
+  const input = document.createElement('input');
+  input.className = 'ed'; input.autocomplete = 'off'; input.spellcheck = false;
+  input.value = textoInicial !== undefined ? textoInicial : valorParaEditar(c, r[c.k]);
+  td.textContent = ''; td.appendChild(input);
+  editando = { r: SELC.r, k: SELC.k, input, h: hoja };
+  input.focus();
+  if (textoInicial === undefined) input.select(); else input.setSelectionRange(input.value.length, input.value.length);
+  input.addEventListener('blur', () => { if (editando && editando.input === input) terminarEdicion(true); });
+}
+function terminarEdicion(confirmar) {
+  const e = editando; if (!e) return;
+  editando = null;
+  if (confirmar) aplicarValor(e.h, e.r, e.k, e.input.value);
+  repintarFila(e.h, e.r);
+  if (e.h === 'B' && hoja === 'P') for (const sku of (USADO.get(e.r) || [])) repintarFila('P', sku);
+  pintarFx();
+  $('gridWrap').focus({ preventScroll: true });
+}
+function aplicarValor(h, clave, k, texto) {
+  const c = HOJAS[h].cols.find(x => x.k === k);
+  if (!c || c.t !== 'in') return false;
+  const p = parsearEntrada(c, texto);
+  if (!p.ok) { toast(`${c.l} ${c.h}: ${p.msg}`, 'error'); return false; }
+  const actual = filaEf(h, clave)[k];
+  if (iguales(p.v, actual)) return true;
+  setEdit(h, clave, k, p.v);
+  if (h === 'P' && ['bd1', 'bd2', 'bd3'].includes(k) && p.v && !B.has(String(p.v))) toast(`El código ${p.v} no existe en BDM (queda #N/A).`, 'error');
+  actualizarBotones();
+  return true;
+}
+
+// Pegado desde Excel (varias celdas separadas por tab / renglón)
+function pegar(texto) {
+  if (!SELC || !['P', 'B'].includes(hoja)) return;
+  const filasTxt = texto.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  const i0 = ROWS.indexOf(SELC.r), j0 = VCOLS.findIndex(c => c.k === SELC.k);
+  if (i0 < 0 || j0 < 0) return;
+  let ok = 0, salteadas = 0, errores = 0;
+  const tocadas = new Set();
+  filasTxt.forEach((cols, di) => {
+    const clave = ROWS[i0 + di]; if (clave === undefined) return;
+    cols.forEach((txt, dj) => {
+      const c = VCOLS[j0 + dj]; if (!c) return;
+      if (c.t !== 'in') { salteadas++; return; }
+      if (aplicarValor(hoja, clave, c.k, txt)) { ok++; tocadas.add(clave); } else errores++;
+    });
+  });
+  for (const clave of tocadas) repintarTrasCambio(hoja, clave);
+  toast(`Pegadas ${ok} celdas${salteadas ? ` · ${salteadas} con fórmula no se tocaron` : ''}${errores ? ` · ${errores} inválidas` : ''}`, errores ? 'error' : 'ok');
+  actualizarBotones();
+}
+
+// ---------------- Tarjetas (celu) ----------------
+const idCard = (clave) => 'c_' + idFila(clave);
+function pintarCards() {
+  const h = hoja;
+  const filas = calcularFilas();
+  $('cardsWrap').innerHTML = filas.length ? filas.map(r => cardHTML(h, r)).join('') : '<div class="vacio">No hay filas con ese filtro.</div>';
+  $('tabInfo').textContent = `${filas.length} de ${h === 'P' ? P.size : B.size}`;
+}
+function cardHTML(h, r) {
+  const clave = h === 'P' ? r.sku : r.codigo_maestro;
+  const abierta = ABIERTAS.has(h + ':' + clave);
+  const sucia = EDIT[h].has(clave);
+  let cab, mini;
+  if (h === 'P') {
+    const pm = num(r.pub_ml) === 1;
+    cab = `<input type="checkbox" data-sel="${esc(clave)}" ${SEL.has(clave) ? 'checked' : ''}>
+      <div class="tit"><div class="cod">${esc(clave)}</div><div class="desc">${esc(r.descripcion || r.desc1 || '')}</div></div>
+      <div class="precio"><b>${pm ? fmt$(r.precio_ml) : 'NOPUBLICADO'}</b><small>Precio ML</small></div>`;
+    mini = `<span>Costo <b>${fmt$(r.costo)}</b></span><span>Margen <b>${fmtValor('pct', r.margen)}</b></span><span>Mayorista <b>${pm ? fmt$(r.precio_mayorista) : '—'}</b></span><span>${esc((r.banda_activa || '').replace('  ·  ', ' · '))}</span>${r.motor_obj ? `<span>Motor <b>${fmt$(r.motor_obj)}</b> <span class="${r.dif_motor >= 0 ? 'pos' : 'neg'}">${fmtValor('pctsig', r.dif_motor)}</span></span>` : ''}${r.bd1_na ? '<span class="neg">Código BDM inexistente</span>' : ''}`;
+  } else {
+    cab = `<div class="tit"><div class="cod">${esc(clave)}</div><div class="desc">${esc(r.descripcion || '')}</div></div>
+      <div class="precio"><b>${fmt$(r.precio_costo_pesos)}</b><small>Costo pesos</small></div>`;
+    mini = `<span>${esc(r.proveedor || '')} ${esc(r.codigo_proveedor || '')}</span><span>US$ <b>${fmtValor('num', r.precio_paquete_usd)}</b></span><span>Dólar <b>${fmtValor('money', r.dolar_oficial)}</b></span>${r.usado_en ? `<span>En: <b>${esc(r.usado_en)}</b></span>` : ''}`;
+  }
+  let det = '';
+  if (abierta) {
+    det = '<div class="det">' + HOJAS[h].cols.filter(c => c.t !== 'key').map(c => {
+      if (c.t === 'in') {
+        const val = valorParaEditar(c, r[c.k]);
+        const cls = esSucio(h, clave, c.k) ? 'cambio' : '';
+        const campo = c.largo ? `<textarea data-k="${c.k}" class="${cls}">${esc(val)}</textarea>`
+          : `<input data-k="${c.k}" class="${cls}" value="${esc(val)}" inputmode="${['txt', 'code', 'date'].includes(c.f) ? 'text' : 'decimal'}" autocomplete="off">`;
+        return `<div class="fila"><span><i>${esc(c.l)}</i>${esc(c.h)}</span>${campo}</div>`;
+      }
+      const tc = textoCelda(c, r);
+      const v = c.f === 'link' ? `<a href="${esc(r[c.k])}" target="_blank" rel="noopener">Ver en ML</a>` : esc(tc.t);
+      return `<div class="fila"><span><i>${esc(c.l)}</i>${esc(c.h)}</span><div class="v calc ${tc.err ? 'err' : ''}">${v || '—'}</div></div>`;
+    }).join('') + '</div>';
+  }
+  return `<div class="card ${sucia ? 'sucio' : ''}" id="${idCard(clave)}" data-r="${esc(clave)}"><div class="cab" data-abrir="1">${cab}</div><div class="mini">${mini}</div>${det}</div>`;
+}
+function repintarCard(h, clave) {
+  if (h !== hoja) { if (h === 'B' && hoja === 'P') for (const sku of (USADO.get(clave) || [])) repintarCard('P', sku); return; }
+  const el = document.getElementById(idCard(clave)); if (!el) return;
+  const r = calcFila(h, clave); if (!r) { el.remove(); return; }
+  const tmp = document.createElement('div'); tmp.innerHTML = cardHTML(h, r);
+  el.replaceWith(tmp.firstElementChild);
+}
+
+// ---------------- Vista general ----------------
+function pintarVista() {
+  const enGrilla = ['P', 'B'].includes(hoja);
+  $('gridWrap').classList.toggle('oculto', !enGrilla || vistaCards);
+  $('cardsWrap').classList.toggle('oculto', !enGrilla || !vistaCards);
+  $('paramWrap').classList.toggle('oculto', hoja !== 'PRM');
+  $('histWrap').classList.toggle('oculto', hoja !== 'H');
+  for (const el of ['buscar', 'filtro', 'btnCols', 'btnVista']) $(el).classList.toggle('oculto', !enGrilla);
+  $('btnAplicar').classList.toggle('oculto', hoja !== 'P');
+  $('btnVista').textContent = vistaCards ? 'Planilla' : 'Tarjetas';
+  $('btnCols').classList.toggle('oculto', !enGrilla || vistaCards);
+  $('fxbar').classList.toggle('oculto', !enGrilla || vistaCards);
+  if (hoja === 'PRM') { pintarParametros(); $('tabInfo').textContent = ''; }
+  else if (hoja === 'H') { pintarHistorial(); $('tabInfo').textContent = ''; }
+  else if (vistaCards) pintarCards();
+  else pintarPlanilla();
+  actualizarBotones();
+}
+function pintarFiltros() {
+  const sel = $('filtro'); const prev = sel.value;
+  const opts = FILTROS[hoja] || [];
+  sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('');
+  if (opts.some(o => o[0] === prev)) sel.value = prev;
+}
+function actualizarBotones() {
+  const n = cantCambios();
+  $('btnGuardar').disabled = n === 0;
+  $('btnGuardar').textContent = n ? `Guardar (${n})` : 'Guardar';
+  $('btnDeshacer').disabled = UNDO.length === 0;
+  const aplicables = [...SEL].filter(s => { const r = calcP(s); return r && r.precio_ml !== null; }).length;
+  $('btnAplicar').disabled = aplicables === 0;
+  $('btnAplicar').textContent = aplicables ? `Aplicar en ML (${aplicables})` : 'Aplicar en ML';
+}
+
+// ---------------- Parámetros ----------------
+function pintarParametros() {
+  $('paramWrap').innerHTML = `
+    <div class="panel"><h2>Parámetros de la hoja PRODUCTOS (fila 1 del Excel)</h2>
+      <div class="params">${PARAMS_HOJA.map(([k, t, f]) => `<div><label>${esc(t)}</label><input data-p="${k}" inputmode="decimal" value="${esc(f === 'money' ? NF0.format(prm(k)) : String(prm(k)).replace('.', ','))}"></div>`).join('')}</div>
+      <p class="nota" style="margin-top:14px">Referencia de costos de venta de ML (nota de la fila 1 del Excel): hasta $15.999 se paga $1.255; de $16.000 a $23.999, $2.500; de $24.000 a $33.000, $3.030 (<a href="https://www.mercadolibre.com.ar/landing/costos-de-venta" target="_blank" rel="noopener">costos de venta</a>). Cambiar un parámetro recalcula toda la planilla al instante y se guarda solo.</p>
+    </div>
+    <div class="panel"><h2>Motor nuevo (columnas ★)</h2>
+      <p class="nota">Foto de comisiones, cargos y envíos de ML: <b>${MOTOR_AT ? esc(new Date(MOTOR_AT).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })) : 'sin datos'}</b>. Usá "Actualizar datos de ML" en el menú ⋯ para traerlos al día (~30 s).</p>
+    </div>
+    <div class="panel"><h2>Versión</h2><p class="nota">coraz-pricing ${APP_VERSION} · maestro en Supabase (maestro_productos / maestro_bdm). Historial completo en la pestaña HISTORIAL.</p></div>`;
+}
+async function guardarParam(k, input) {
+  const def = PARAMS_HOJA.find(p => p[0] === k);
+  const n = parseNum(input.value);
+  if (n === null || Number.isNaN(n)) { toast('Valor inválido', 'error'); input.value = String(prm(k)); return; }
+  const { error } = await sb.from('pricing_parametros').update({ valor: n, updated_at: new Date().toISOString() }).eq('key', k);
+  if (error) { toast('No se pudo guardar: ' + error.message, 'error'); return; }
+  PRM[k] = n;
+  input.value = def && def[2] === 'money' ? NF0.format(n) : String(n).replace('.', ',');
+  toast('Parámetro guardado: la planilla ya está recalculada', 'ok');
+}
+
+// ---------------- Historial ----------------
+async function pintarHistorial() {
+  $('histWrap').innerHTML = '<div class="panel"><h2>Historial de cambios</h2><div class="progreso">Cargando…</div></div>';
+  const { data, error } = await sb.from('maestro_cambios').select('*').order('at', { ascending: false }).limit(400);
+  if (error) { $('histWrap').innerHTML = `<div class="panel"><h2>Historial</h2><div class="progreso">Error: ${esc(error.message)}</div></div>`; return; }
+  const etiqueta = (tabla, campo) => {
+    const cols = tabla === 'maestro_bdm' ? COLS_B : COLS_P;
+    const c = cols.find(x => x.k === campo); return c ? `${c.l} · ${c.h}` : (campo || '');
+  };
+  const v = (x) => x === null || x === undefined ? '—' : (typeof x === 'object' ? JSON.stringify(x) : String(x));
+  $('histWrap').innerHTML = `<div class="panel" style="max-width:1100px"><h2>Historial de cambios (últimos 400)</h2>
+    ${data.length ? `<div style="overflow:auto"><table class="hist"><thead><tr><th>Cuándo</th><th>Quién</th><th>Hoja</th><th>Clave</th><th>Qué</th><th>Antes</th><th>Después</th></tr></thead><tbody>
+    ${data.map(d => `<tr><td>${esc(new Date(d.at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc((d.usuario || '').split('@')[0])}</td>
+      <td>${d.tabla === 'maestro_bdm' ? 'BDM' : 'PRODUCTOS'}</td><td><b>${esc(d.clave)}</b></td>
+      <td>${esc(d.accion === 'edicion' ? etiqueta(d.tabla, d.campo) : d.accion === 'alta' ? 'Fila nueva' : d.accion === 'baja' ? 'Fila eliminada' : d.accion === 'traer_excel' ? 'Traído del Excel' : d.accion)}</td>
+      <td class="v" title="${esc(v(d.antes))}">${esc(d.accion === 'edicion' ? v(d.antes) : '')}</td><td class="v" title="${esc(v(d.despues))}">${esc(d.accion === 'edicion' ? v(d.despues) : d.accion === 'traer_excel' ? v(d.despues?.filas) + ' filas' : '')}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="nota">Todavía no hay cambios. Todo lo que guardes queda acá: quién, cuándo, el valor anterior y el nuevo.</p>'}</div>`;
+}
+
+// ---------------- Guardar ----------------
+async function guardar() {
+  if (editando) terminarEdicion(true);
+  const ops = [];
+  for (const h of ['B', 'P']) {
+    for (const [clave, cambios] of EDIT[h]) ops.push({ h, clave, cambios: { ...cambios } });
+  }
+  if (!ops.length) return;
+  const b = $('btnGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  let ok = 0; const errores = [];
+  const correr = async (op) => {
+    const cfg = HOJAS[op.h];
+    const { data, error } = await sb.from(cfg.tabla).update(op.cambios).eq(cfg.clave, op.clave).select().single();
+    if (error) { errores.push(`${op.clave}: ${error.message}`); return; }
+    (op.h === 'P' ? P : B).set(op.clave, data);
+    const pend = EDIT[op.h].get(op.clave);
+    if (pend) { for (const k of Object.keys(op.cambios)) if (iguales(pend[k], op.cambios[k])) delete pend[k]; if (!Object.keys(pend).length) EDIT[op.h].delete(op.clave); }
+    ok++;
+  };
+  for (let i = 0; i < ops.length; i += 6) await Promise.all(ops.slice(i, i + 6).map(correr));
+  UNDO = [];
+  reindexUsado();
+  pintarVista();
+  if (errores.length) { console.error(errores); toast(`Guardadas ${ok} filas · ${errores.length} con error: ${errores[0]}`, 'error'); }
+  else toast(`Guardado: ${ok} fila${ok === 1 ? '' : 's'}. Queda en el historial.`, 'ok');
+}
+
+// ---------------- Filas nuevas / eliminar ----------------
+async function nuevaFila() {
+  const h = hoja; if (!['P', 'B'].includes(h)) return;
+  const cfg = HOJAS[h];
+  const mapa = h === 'P' ? P : B;
+  const sugerido = h === 'B' ? String(Math.max(0, ...[...B.keys()].map(Number).filter(isFinite)) + 1) : '';
+  const clave = (prompt(h === 'P' ? 'SKU nuevo (SKU GONDOLA):' : 'Código maestro nuevo:', sugerido) || '').trim();
+  if (!clave) return;
+  if (mapa.has(clave)) { toast('Ya existe una fila con esa clave.', 'error'); return; }
+  const ordenNuevo = Math.max(0, ...[...mapa.values()].map(r => num(r.orden) || 0)) + 1;
+  const fila = h === 'P'
+    ? { sku: clave, orden: ordenNuevo, margen: 0.35, comision_cat: 0.16, com_cuotas: 0, pct_extra: 0.05, pub_ml: 0, pub_tienda: 0, mult1: 1 }
+    : { codigo_maestro: clave, orden: ordenNuevo, iva: 0.21, descuento: 0.04, cant_que_se_vende: 1, dolar_oficial: dolarHabitual(), fecha_actualizacion: hoyISO() };
+  const { data, error } = await sb.from(cfg.tabla).insert(fila).select().single();
+  if (error) { toast('No se pudo crear: ' + error.message, 'error'); return; }
+  mapa.set(clave, data);
+  $('buscar').value = ''; $('filtro').value = 'todas';
+  orden[h] = null;
+  reindexUsado(); pintarVista();
+  if (!vistaCards) seleccionar(clave, h === 'P' ? 'descripcion' : 'descripcion');
+  toast(`Fila ${clave} creada. Completala y guardá.`, 'ok');
+}
+function dolarHabitual() {
+  const cuenta = new Map();
+  for (const b of B.values()) { const d = num(b.dolar_oficial); if (d) cuenta.set(d, (cuenta.get(d) || 0) + 1); }
+  let mejor = null, n = 0; for (const [d, c] of cuenta) if (c > n) { mejor = d; n = c; }
+  return mejor;
+}
+async function eliminarFila() {
+  const h = hoja; if (!['P', 'B'].includes(h) || !SELC) { toast('Elegí una celda de la fila a eliminar.'); return; }
+  const clave = SELC.r; const cfg = HOJAS[h];
+  if (h === 'B' && (USADO.get(clave) || []).length) { toast(`No se puede: el código ${clave} lo usan ${USADO.get(clave).join(', ')}.`, 'error'); return; }
+  if (!confirm(`¿Eliminar la fila ${clave} de ${cfg.nombre}? Queda registrada en el historial.`)) return;
+  const { error } = await sb.from(cfg.tabla).delete().eq(cfg.clave, clave);
+  if (error) { toast('No se pudo eliminar: ' + error.message, 'error'); return; }
+  (h === 'P' ? P : B).delete(clave); EDIT[h].delete(clave); SEL.delete(clave); SELC = null;
+  reindexUsado(); pintarVista(); toast(`Fila ${clave} eliminada.`, 'ok');
+}
+function aplicarDolar() {
+  if (hoja !== 'B') return;
+  const d = parseNum(prompt(`Dólar oficial para las ${ROWS.length} filas visibles de BDM (actualiza también la fecha):`, String(dolarHabitual() ?? '')));
+  if (d === null || Number.isNaN(d) || d <= 0) return;
+  const hoy = hoyISO();
+  for (const cod of ROWS) { setEdit('B', cod, 'dolar_oficial', d); setEdit('B', cod, 'fecha_actualizacion', hoy); }
+  pintarVista();
+  toast(`Dólar ${NF0.format(d)} aplicado a ${ROWS.length} filas. Revisá y guardá.`, 'ok');
+}
+
+// ---------------- Exportar ----------------
+function exportarCSV() {
+  if (!['P', 'B'].includes(hoja)) return;
+  const cols = HOJAS[hoja].cols;
+  const filas = calcularFilas();
+  const celda = (c, r) => {
+    let v = r[c.k];
+    if (c.nopub && (v === null || v === undefined)) v = 'NOPUBLICADO';
+    if (v === null || v === undefined) return '';
+    if (esNum(v)) return String(v).replace('.', ',');
+    return '"' + String(v).replace(/"/g, '""') + '"';
+  };
+  const lineas = [cols.map(c => '"' + c.l + ' ' + c.h.replace(/"/g, '""') + '"').join(';'), ...filas.map(r => cols.map(c => celda(c, r)).join(';'))];
+  const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${HOJAS[hoja].nombre} ${hoyISO()}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// ---------------- Carga de datos ----------------
+async function traerTodo(tabla, ordenCol) {
+  const out = []; let desde = 0;
+  while (true) {
+    const { data, error } = await sb.from(tabla).select('*').order(ordenCol, { ascending: true }).range(desde, desde + 999);
+    if (error) throw new Error(`${tabla}: ${error.message}`);
+    out.push(...data); if (data.length < 1000) break; desde += 1000;
+  }
+  return out;
+}
+async function cargar() {
+  $('gridWrap').innerHTML = '<div class="vacio">Cargando el maestro…</div>';
+  try {
+    const [prods, bdm, params, motor] = await Promise.all([
+      traerTodo('maestro_productos', 'sku'), traerTodo('maestro_bdm', 'codigo_maestro'),
+      sb.from('pricing_parametros').select('key, valor, descripcion').like('key', 'hoja_%'),
+      sb.rpc('fn_maestro_motor'),
+    ]);
+    if (params.error) throw new Error('parámetros: ' + params.error.message);
+    P.clear(); B.clear(); MOTOR.clear(); PRM = {};
+    for (const r of prods) P.set(String(r.sku), r);
+    for (const r of bdm) B.set(String(r.codigo_maestro), r);
+    for (const r of params.data) { PRM[r.key] = r.valor; PRM_DESC[r.key] = r.descripcion; }
+    if (motor.error) console.warn('motor', motor.error);
+    MOTOR_AT = null;
+    for (const m of (motor.data || [])) { MOTOR.set(String(m.sku), m); if (m.actualizado && (!MOTOR_AT || m.actualizado > MOTOR_AT)) MOTOR_AT = m.actualizado; }
+    EDIT.P.clear(); EDIT.B.clear(); UNDO = [];
+    reindexUsado();
+    $('bannerParalelo').classList.toggle('oculto', prm('hoja_modo_paralelo') !== 1);
+    pintarFiltros(); pintarVista();
+    controlarCalculo();
+  } catch (err) {
+    console.error(err);
+    $('gridWrap').innerHTML = `<div class="vacio">No se pudo cargar: ${esc(err.message)}</div>`;
+    toast(err.message, 'error');
+  }
+}
+// Control de integridad: el cálculo de la app tiene que dar igual que la vista de la base (que replica al Excel).
+async function controlarCalculo() {
+  const { data, error } = await sb.from('v_maestro_productos').select('sku, costo, precio_ml, precio_mayorista, precio_tienda');
+  if (error || !data) return;
+  const malos = [];
+  for (const v of data) {
+    const r = calcP(String(v.sku)); if (!r) continue;
+    const dif = (a, b) => !((a === null && b === null) || (esNum(a) && esNum(b) && Math.abs(Number(a) - Number(b)) <= 1));
+    if (dif(r.costo, num(v.costo)) || dif(r.precio_ml, num(v.precio_ml)) || dif(r.precio_mayorista, num(v.precio_mayorista)) || dif(r.precio_tienda, num(v.precio_tienda))) malos.push(v.sku);
+  }
+  const bn = $('bannerCalc');
+  if (malos.length) { bn.innerHTML = `<b>Atención:</b> la app y la base calculan distinto en ${malos.length} SKU (${esc(malos.slice(0, 8).join(', '))}${malos.length > 8 ? '…' : ''}). Avisale a Claude.`; bn.classList.remove('oculto'); console.warn('Diferencias de cálculo', malos); }
+  else bn.classList.add('oculto');
+}
+
+// ---------------- Menú ----------------
+function pintarMenu() {
+  const enGrilla = ['P', 'B'].includes(hoja);
+  $('menu').innerHTML = `
+    ${enGrilla ? `<button data-m="nueva">+ Nueva fila en ${HOJAS[hoja].nombre}</button><button data-m="eliminar">Eliminar la fila seleccionada</button>` : ''}
+    ${hoja === 'B' ? '<button data-m="dolar">Aplicar dólar a las filas visibles<small>Como el paso 1 del Excel: setea el dólar oficial en BDM</small></button>' : ''}
+    ${enGrilla ? '<button data-m="csv">Exportar a CSV (Excel)</button>' : ''}
+    <hr>
+    <button data-m="motor">Actualizar datos de ML<small>Comisiones, cargos y envíos para el motor (~30 s)</small></button>
+    ${prm('hoja_modo_paralelo') === 1 ? '<button data-m="excel">Traer del Excel<small>Pisa el maestro con la última foto del Excel (período paralelo)</small></button>' : ''}
+    <button data-m="recargar">Recargar</button>`;
+}
+async function accionMenu(m) {
+  $('menu').classList.add('oculto');
+  if (m === 'nueva') return nuevaFila();
+  if (m === 'eliminar') return eliminarFila();
+  if (m === 'dolar') return aplicarDolar();
+  if (m === 'csv') return exportarCSV();
+  if (m === 'recargar') { if (cantCambios() && !confirm('Tenés cambios sin guardar que se pierden. ¿Recargar igual?')) return; return cargar(); }
+  if (m === 'motor') {
+    toast('Actualizando datos de ML… (~30 s)');
+    try { await postJSON(API_DATA, { accion: 'refrescar_tarifas' }, 150000); const r = await sb.rpc('fn_maestro_motor'); MOTOR.clear(); MOTOR_AT = null;
+      for (const x of (r.data || [])) { MOTOR.set(String(x.sku), x); if (x.actualizado && (!MOTOR_AT || x.actualizado > MOTOR_AT)) MOTOR_AT = x.actualizado; }
+      pintarVista(); toast('Datos de ML al día', 'ok');
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  if (m === 'excel') {
+    if (!confirm('Esto pisa las columnas de carga de PRODUCTOS y BDM con la última foto del Excel (se sincroniza varias veces por día). Lo que hayas cambiado acá y no esté en el Excel se pierde (queda en el historial). ¿Seguir?')) return;
+    const { data, error } = await sb.rpc('fn_maestro_traer_excel');
+    if (error) { toast(error.message, 'error'); return; }
+    toast(`Traído del Excel: ${data.productos} productos y ${data.bdm} códigos BDM`, 'ok');
+    return cargar();
+  }
+}
+
+// ---------------- Aplicar en ML (vista previa + confirmación) ----------------
 async function postJSON(url, body, timeoutMs = 25000) {
   const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const r = await fetch(url, {
-      method: 'POST', signal: ctrl.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: AUTH, apikey: SUPABASE_ANON_KEY },
-      body: JSON.stringify(body),
-    });
+    const r = await fetch(url, { method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', Authorization: AUTH, apikey: SUPABASE_ANON_KEY }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401) { await sb.auth.signOut(); throw new Error('Sesión vencida o usuario sin acceso'); }
     if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
@@ -322,430 +1163,25 @@ async function postJSON(url, body, timeoutMs = 25000) {
     throw e;
   } finally { clearTimeout(tm); }
 }
-const api = (accion, datos = {}, timeoutMs) => postJSON(API, { accion, ...datos }, timeoutMs);
-
-// ---------------- Login ----------------
-async function hacerLogin() {
-  const email = $('gateEmail').value.trim(), password = $('gatePass').value;
-  $('gateError').textContent = '';
-  if (!email || !password) { $('gateError').textContent = 'Completá email y contraseña.'; return; }
-  $('gateBtn').disabled = true; $('gateBtn').textContent = 'Ingresando…';
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) { $('gateError').textContent = 'No se pudo iniciar sesión. Revisá tus datos.'; $('gateBtn').disabled = false; $('gateBtn').textContent = 'Ingresar'; }
-}
-$('gateBtn').addEventListener('click', hacerLogin);
-$('gatePass').addEventListener('keydown', e => { if (e.key === 'Enter') hacerLogin(); });
-$('btnLogout').addEventListener('click', () => sb.auth.signOut());
-
-sb.auth.onAuthStateChange(async (_ev, session) => {
-  if (session) {
-    AUTH = 'Bearer ' + session.access_token;
-    $('gate').classList.add('oculto'); $('app').classList.remove('oculto');
-    if (!arrancado) { arrancado = true; await cargar(); }
-  } else {
-    AUTH = null; arrancado = false;
-    $('app').classList.add('oculto'); $('gate').classList.remove('oculto');
-    $('gateBtn').disabled = false; $('gateBtn').textContent = 'Ingresar';
-  }
-});
-sb.auth.getSession();
-
-window.addEventListener('beforeunload', (e) => {
-  if (Object.keys(EDIT).length) { e.preventDefault(); e.returnValue = ''; }
-});
-
-// ---------------- Datos ----------------
-async function cargar() {
-  $('lista').innerHTML = '<div class="estado-lista">Cargando…</div>';
-  try {
-    const j = await api('datos', {}, 40000);
-    SKUS = j.skus || [];
-    MAPA = new Map(SKUS.map(s => [s.sku, s]));
-    PARAM = j.parametros || PARAM;
-    TARIFAS_AT = j.tarifas_at;
-    $('userNombre').textContent = String(j.usuario?.email || '').split('@')[0];
-    $('pRet').value = String(Math.round(PARAM.ml_retenciones_pct * 1000) / 10).replace('.', ',') + '%';
-    $('pUmbral').value = fmt$(PARAM.ml_umbral_envio_gratis);
-    pintarMeta();
-    pintarLista();
-  } catch (e) {
-    $('lista').innerHTML = `<div class="estado-lista error">No se pudieron cargar los datos: ${esc(e.message)}<br><br><button class="btn-sec" onclick="cargar()">Reintentar</button></div>`;
-  }
-}
-
-function pintarMeta() {
-  if (!TARIFAS_AT) { $('metaTarifas').textContent = 'Sin datos de ML todavía'; return; }
-  const d = new Date(TARIFAS_AT);
-  const txt = d.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  $('metaTarifas').textContent = 'Precios y comisiones de ML al ' + txt;
-}
-
-// Valor efectivo de un campo: cambio sin guardar > ajuste guardado > calculado
-function val(s, campo) {
-  const ed = EDIT[s.sku];
-  if (ed && campo in ed) return ed[campo] !== null ? ed[campo] : (s.base?.[campo] ?? null);
-  const aj = s.ajuste?.[campo];
-  if (aj !== null && aj !== undefined) return Number(aj);
-  const b = s.base?.[campo];
-  return b === null || b === undefined ? null : Number(b);
-}
-function esAjustado(s, campo) {
-  const ed = EDIT[s.sku];
-  if (ed && campo in ed) return ed[campo] !== null;
-  return s.ajuste?.[campo] !== null && s.ajuste?.[campo] !== undefined;
-}
-function listaNueva(s) {
-  const ed = EDIT[s.sku];
-  if (ed && 'lista_nueva' in ed) return ed.lista_nueva;
-  const aj = s.ajuste?.lista_nueva;
-  return aj !== null && aj !== undefined ? Number(aj) : null;
-}
-
-// Cálculo de una fila (mismas fórmulas que la vista v_pricing_objetivo)
-function calc(s) {
-  const ret = Number(PARAM.ml_retenciones_pct) || 0;
-  const umbral = Number(PARAM.ml_umbral_envio_gratis) || 0;
-  const costo = val(s, 'costo'), m = val(s, 'margen_obj'), com = val(s, 'comision') ?? 0;
-  const fijo = val(s, 'cargo_fijo') ?? 0, logis = val(s, 'logistica') ?? 0, promo = val(s, 'promo') ?? 0;
-  const listaHoy = Number(s.base?.lista) || null;
-  const promoHoy = Number(s.base?.promo) || 0;
-  const k = 1 - com - ret;
-  const completo = costo !== null && m !== null && listaHoy && k > 0 && m < 1 && promo < 1;
-  const ventaHoy = listaHoy ? listaHoy * (1 - promoHoy) : null;
-  const margenHoy = (costo !== null && ventaHoy) ? ventaHoy * k - fijo - logis - costo : null;
-  const ventaObj = completo ? (costo / (1 - m) + logis + fijo) / k : null;
-  const listaObj = ventaObj ? ventaObj / (1 - promo) : null;
-  const sugerida = redondearSug(listaObj);
-  const margenObjU = completo ? costo * m / (1 - m) : null;
-  const ln = listaNueva(s);
-  const listaFinal = ln ?? listaHoy;
-  const ventaNueva = listaFinal ? listaFinal * (1 - promo) : null;
-  const margenNuevo = (costo !== null && ventaNueva) ? ventaNueva * k - fijo - logis - costo : null;
-  const u60 = Number(s.u60) || 0;
-  const impacto = (margenNuevo !== null && margenHoy !== null) ? (margenNuevo - margenHoy) * u60 / 2 : null;
-  const subaObj = (listaObj && listaHoy) ? listaObj / listaHoy - 1 : null;
-  const suba = (ln && listaHoy) ? ln / listaHoy - 1 : null;
-  const margenPctNuevo = (margenNuevo !== null && ventaNueva) ? margenNuevo / ventaNueva : null;
-  const avisos = [];
-  if (costo === null) avisos.push({ t: 'Falta el costo: cargalo en el desglose para calcular.', bad: true });
-  else if (m === null) avisos.push({ t: 'Falta el margen objetivo: cargalo en el desglose.', bad: true });
-  if (margenHoy !== null && margenHoy < 0) avisos.push({ t: `Hoy pierde ${fmt$(-margenHoy)} en cada venta.`, bad: true });
-  if (ln && margenNuevo !== null && margenNuevo < 0) avisos.push({ t: `Con la lista nueva sigue perdiendo ${fmt$(-margenNuevo)} por venta.`, bad: true });
-  if (ventaHoy && ventaNueva && ventaHoy < umbral && ventaNueva >= umbral)
-    avisos.push({ t: `Con la lista nueva pasa los ${fmt$(umbral)}: el envío gratis lo empezás a pagar vos y el cargo fijo puede cambiar. Revisá logística y cargo fijo.` });
-  if (suba !== null && Math.abs(suba) >= 0.4) avisos.push({ t: 'Cambio de más de 40%: revisá que no sea un error de tipeo.' });
-  if (s.base?.costo_fuente === 'EXCEL' && !esAjustado(s, 'costo')) avisos.push({ t: 'Costo tomado del Excel: no hay precio de proveedor ni compra reciente.' });
-  if (promo !== promoHoy && esAjustado(s, 'promo')) avisos.push({ t: 'La promo se cambia en la app de promociones; acá solo se usa para el cálculo.' });
-  return { costo, m, com, fijo, logis, promo, listaHoy, promoHoy, ventaHoy, margenHoy, ventaObj, listaObj, sugerida, margenObjU,
-           ln, listaFinal, ventaNueva, margenNuevo, impacto, subaObj, suba, margenPctNuevo, u60, avisos, completo, k, ret };
-}
-
-// ---------------- Lista ----------------
-function visibles() {
-  const q = norm($('buscar').value);
-  let arr = SKUS.filter(s => {
-    if (q && !norm(s.sku + ' ' + (s.descripcion || '') + ' ' + (s.titulo_ml || '')).includes(q)) return false;
-    const c = calc(s);
-    if (filtro === 'ventas') return (Number(s.u60) || 0) > 0;
-    if (filtro === 'bajo') return c.subaObj !== null && c.subaObj > 0.03;
-    if (filtro === 'cambios') return !!EDIT[s.sku] || !!s.ajuste;
-    return true;
-  });
-  const orden = $('orden').value;
-  const c = new Map(arr.map(s => [s.sku, calc(s)]));
-  if (orden === 'suba') arr.sort((a, b) => (c.get(b.sku).subaObj ?? -9) - (c.get(a.sku).subaObj ?? -9));
-  else if (orden === 'impacto') arr.sort((a, b) => ((c.get(b.sku).margenObjU ?? 0) - (c.get(b.sku).margenHoy ?? 0)) * b.u60 - ((c.get(a.sku).margenObjU ?? 0) - (c.get(a.sku).margenHoy ?? 0)) * a.u60);
-  else if (orden === 'sku') arr.sort((a, b) => String(a.sku).localeCompare(String(b.sku), 'es', { numeric: true }));
-  return arr;
-}
-
-function pintarLista() {
-  const arr = visibles();
-  if (!arr.length) {
-    $('lista').innerHTML = `<div class="estado-lista">${SKUS.length ? 'Nada para mostrar con este filtro.' : 'No hay publicaciones activas con datos de ML. Tocá “Actualizar datos de ML”.'}</div>`;
-  } else {
-    $('lista').innerHTML = arr.map(htmlSku).join('');
-    arr.forEach(s => actualizarCalc(s.sku));
-  }
-  pintarResumen();
-}
-
-function htmlSku(s) {
-  const id = skuId(s.sku);
-  const abierto = ABIERTOS.has(s.sku);
-  const sucio = !!EDIT[s.sku];
-  const ln = listaNueva(s);
-  const prem = s.tipo === 'Premium' ? '<span class="chip prem">Premium</span>' : '';
-  const full = s.pubs_full ? ` · ${s.pubs_full} en Full` : '';
-  return `
-  <div class="sku ${sucio ? 'sucio' : ''}" id="${id}" data-sku="${esc(s.sku)}">
-    <div class="cab">
-      <div class="l1">
-        <input type="checkbox" data-acc="sel" ${SEL.has(s.sku) ? 'checked' : ''} title="Incluir al aplicar en ML">
-        <span class="cod">${esc(s.sku)}</span>${prem}
-        <span class="der">${s.u60} vend. 60d · ${s.pubs} pub.${full}</span>
-      </div>
-      <div class="desc">${esc(s.descripcion || s.titulo_ml || '')}</div>
-      <div class="precios">
-        <div class="p"><span>Lista hoy</span><b class="mono">${fmt$(s.base?.lista)}</b></div>
-        <div class="p"><span>Objetivo</span><b class="mono" data-k="listaObj">—</b><small data-k="subaObj"></small></div>
-        <div class="p"><span>Lista nueva</span><input type="text" inputmode="numeric" data-acc="lista" value="${ln ? Math.round(ln) : ''}" placeholder="sin cambio" class="${ln ? 'cambio' : ''}"></div>
-      </div>
-      <div class="margenes">
-        <span>Margen u.: <b data-k="margenHoy">—</b> → <b data-k="margenNuevo">—</b></span>
-        <span>Suba: <b data-k="suba">—</b></span>
-        <span>Impacto: <b data-k="impacto">—</b>/mes</span>
-      </div>
-      <div class="avisos" data-k="avisos"></div>
-      <div class="toggle">
-        <button data-acc="toggle">${abierto ? 'Ocultar desglose ▴' : 'Ver desglose ▾'}</button>
-        <button class="btn-mini" data-acc="usarObj">Usar objetivo</button>
-      </div>
-    </div>
-    ${abierto ? htmlDetalle(s) : ''}
-  </div>`;
-}
-
-function htmlDetalle(s) {
-  const b = s.base || {};
-  const fuente = { costo: b.costo_fuente ? fuenteCosto(b.costo_fuente) : '', logistica: b.logistica_fuente || '', margen_obj: 'Excel', comision: 'tarifa ML', cargo_fijo: 'tarifa ML', promo: 'promo más común' };
-  const campos = CAMPOS.map(c => {
-    const aj = esAjustado(s, c);
-    const v = val(s, c);
-    const baseTxt = CAMPOS_PCT.includes(c) ? fmtPct(b[c]) : fmt$(b[c]);
-    return `<div>
-      <label>${ETIQUETAS[c]}${CAMPOS_PCT.includes(c) ? ' %' : ''}</label>
-      <input type="text" inputmode="decimal" data-campo="${c}" value="${inputDe(c, v)}" class="${aj ? 'aj' : ''}">
-      <div class="base">Calculado: ${b[c] === null || b[c] === undefined ? '—' : baseTxt}${fuente[c] ? ' · ' + esc(fuente[c]) : ''}${aj ? ` · <a data-acc="reset" data-campo="${c}">volver</a>` : ''}</div>
-    </div>`;
-  }).join('');
-  const pubs = (s.publicaciones || []).map(p => {
-    const url = 'https://articulo.mercadolibre.com.ar/' + String(p.item_id).replace(/^MLA/, 'MLA-');
-    const log = p.logistica === 'fulfillment' ? 'Full' : (p.logistica === 'xd_drop_off' ? 'Colecta/Flex' : (p.logistica || ''));
-    return `<div class="pub"><span class="t"><a href="${url}" target="_blank" rel="noopener">${esc(p.item_id)}</a> · ${p.tipo === 'gold_pro' ? 'Premium' : 'Clásica'} · ${esc(log)}</span><span class="v mono">${fmt$(p.lista)} · promo ${fmtPct(p.promo)}</span></div>`;
-  }).join('');
-  return `
-    <div class="det">
-      <div class="campos">${campos}</div>
-      <div class="calc">
-        <div><span>Precio de venta hoy (con promo)</span><b class="mono" data-k="ventaHoy">—</b></div>
-        <div><span>Precio de venta objetivo</span><b class="mono" data-k="ventaObj">—</b></div>
-        <div><span>Margen objetivo por unidad</span><b class="mono" data-k="margenObjU">—</b></div>
-        <div><span>Precio de venta con lista nueva</span><b class="mono" data-k="ventaNueva">—</b></div>
-        <div><span>Margen % sobre la venta (nueva)</span><b class="mono" data-k="margenPctNuevo">—</b></div>
-      </div>
-      <div class="formula">Venta objetivo = (costo ÷ (1 − margen) + logística + cargo fijo) ÷ (1 − comisión − retenciones). Lista objetivo = venta objetivo ÷ (1 − promo).</div>
-      <div class="acciones">
-        <button class="btn-sec" data-acc="resetTodo">Restablecer todo</button>
-        <button class="btn" data-acc="guardar">Guardar</button>
-      </div>
-      <details class="pubs"><summary>${s.pubs} publicaciones activas</summary>${pubs}</details>
-    </div>`;
-}
-function fuenteCosto(f) {
-  return String(f).replace('SLA', 'precio BBA').replace('ULTIMA_COMPRA', 'última compra').replace('EXCEL', 'Excel').replace(/\+/g, ' + ');
-}
-
-function actualizarCalc(sku) {
-  const s = MAPA.get(sku); if (!s) return;
-  const el = $(skuId(sku)); if (!el) return;
-  const c = calc(s);
-  const set = (k, txt, cls) => { const n = el.querySelector(`[data-k="${k}"]`); if (n) { n.textContent = txt; if (cls !== undefined) n.className = cls; } };
-  set('listaObj', fmt$(c.listaObj));
-  set('subaObj', c.subaObj === null ? '' : `${fmtSigno(c.subaObj)}${fmtPct(c.subaObj)}`, c.subaObj > 0.03 ? 'neg' : 'pos');
-  set('margenHoy', fmt$(c.margenHoy), c.margenHoy < 0 ? 'neg' : '');
-  set('margenNuevo', c.ln ? fmt$(c.margenNuevo) : '—', c.margenNuevo < 0 ? 'neg' : (c.ln ? 'pos' : ''));
-  set('suba', c.suba === null ? '—' : `${fmtSigno(c.suba)}${fmtPct(c.suba)}`);
-  set('impacto', c.ln && c.impacto !== null ? `${fmtSigno(c.impacto)}${fmt$(c.impacto)}` : '—', c.impacto > 0 ? 'pos' : (c.impacto < 0 ? 'neg' : ''));
-  set('ventaHoy', fmt$(c.ventaHoy));
-  set('ventaObj', fmt$(c.ventaObj));
-  set('margenObjU', fmt$(c.margenObjU));
-  set('ventaNueva', fmt$(c.ventaNueva));
-  set('margenPctNuevo', fmtPct(c.margenPctNuevo));
-  const av = el.querySelector('[data-k="avisos"]');
-  if (av) av.innerHTML = c.avisos.map(a => `<div class="aviso ${a.bad ? 'bad' : ''}">⚠ ${esc(a.t)}</div>`).join('');
-  el.classList.toggle('sucio', !!EDIT[sku]);
-}
-
-function pintarResumen() {
-  let hoy = 0, nuevo = 0, obj = 0;
-  SKUS.forEach(s => {
-    const c = calc(s); const u = c.u60 / 2;
-    if (!u || c.margenHoy === null) return;
-    hoy += c.margenHoy * u;
-    nuevo += (c.margenNuevo ?? c.margenHoy) * u;
-    obj += (c.margenObjU !== null ? Math.max(c.margenObjU, c.margenHoy) : c.margenHoy) * u;
-  });
-  $('kHoy').textContent = fmt$(hoy);
-  $('kNuevo').textContent = fmt$(nuevo);
-  $('kObj').textContent = fmt$(obj);
-  const dif = (el, d) => { el.textContent = d ? `${fmtSigno(d)}${fmt$(d)}` : ''; el.className = d > 0 ? 'pos' : (d < 0 ? 'neg' : ''); };
-  dif($('kNuevoDif'), nuevo - hoy);
-  dif($('kObjDif'), obj - hoy);
-  // barra inferior
-  const sucios = Object.keys(EDIT).length;
-  const aplicables = [...SEL].filter(sku => { const s = MAPA.get(sku); const c = s && calc(s); return c && c.ln && c.ln !== c.listaHoy; });
-  $('btnGuardarTodo').disabled = !sucios;
-  $('btnGuardarTodo').textContent = sucios ? `Guardar (${sucios})` : 'Guardar';
-  $('btnAplicar').disabled = !aplicables.length;
-  $('btnAplicar').textContent = aplicables.length ? `Aplicar en ML (${aplicables.length})` : 'Aplicar en ML';
-  $('barraTxt').textContent = sucios ? `${sucios} SKU con cambios sin guardar` : (SEL.size ? `${SEL.size} marcados para aplicar` : 'Marcá los SKU para aplicar su lista nueva en ML');
-}
-
-// ---------------- Eventos de la lista ----------------
-$('lista').addEventListener('input', (e) => {
-  const card = e.target.closest('.sku'); if (!card) return;
-  const sku = card.dataset.sku; const s = MAPA.get(sku);
-  if (e.target.dataset.acc === 'lista') {
-    const n = parseNum(e.target.value);
-    if (Number.isNaN(n)) { e.target.style.borderColor = 'var(--bad)'; return; }
-    e.target.style.borderColor = '';
-    marcar(sku, 'lista_nueva', n && n > 0 ? n : null);
-    e.target.classList.toggle('cambio', !!n);
-    if (n && n !== Number(s.base?.lista)) { SEL.add(sku); const cb = card.querySelector('[data-acc="sel"]'); if (cb) cb.checked = true; }
-  } else if (e.target.dataset.campo) {
-    const c = e.target.dataset.campo;
-    let n = parseNum(e.target.value);
-    if (Number.isNaN(n)) { e.target.style.borderColor = 'var(--bad)'; return; }
-    e.target.style.borderColor = '';
-    if (n !== null && CAMPOS_PCT.includes(c)) n = n / 100;
-    const base = s.base?.[c];
-    const igualBase = n === null || (base !== null && base !== undefined && Math.abs(n - Number(base)) < 1e-9);
-    marcar(sku, c, igualBase ? null : n);
-    e.target.classList.toggle('aj', !igualBase);
-  }
-  actualizarCalc(sku); pintarResumen();
-});
-
-// Registra un cambio sin guardar. null = volver al calculado. Si coincide con lo guardado, no queda sucio.
-function marcar(sku, campo, valor) {
-  const s = MAPA.get(sku);
-  const guardado = s.ajuste?.[campo] ?? null;
-  const ed = EDIT[sku] || {};
-  const igualGuardado = (valor === null && guardado === null) || (valor !== null && guardado !== null && Math.abs(Number(guardado) - valor) < 1e-9);
-  if (igualGuardado) delete ed[campo]; else ed[campo] = valor;
-  if (Object.keys(ed).length) EDIT[sku] = ed; else delete EDIT[sku];
-}
-
-$('lista').addEventListener('click', async (e) => {
-  const acc = e.target.dataset.acc; if (!acc) return;
-  const card = e.target.closest('.sku'); if (!card) return;
-  const sku = card.dataset.sku; const s = MAPA.get(sku);
-  if (acc === 'sel') {
-    if (e.target.checked) SEL.add(sku); else SEL.delete(sku);
-    pintarResumen(); return;
-  }
-  if (acc === 'toggle') {
-    if (ABIERTOS.has(sku)) ABIERTOS.delete(sku); else ABIERTOS.add(sku);
-    repintarSku(sku); return;
-  }
-  if (acc === 'usarObj') {
-    const c = calc(s);
-    if (!c.sugerida) { toast('Falta costo o margen para calcular el objetivo', 'error'); return; }
-    marcar(sku, 'lista_nueva', c.sugerida); SEL.add(sku);
-    repintarSku(sku); pintarResumen(); return;
-  }
-  if (acc === 'reset') {
-    marcar(sku, e.target.dataset.campo, null);
-    repintarSku(sku); pintarResumen(); return;
-  }
-  if (acc === 'resetTodo') {
-    if (!s.ajuste && !EDIT[sku]) { toast('No hay ajustes en este SKU'); return; }
-    if (!confirm(`¿Volver ${sku} a todos los valores calculados? Se borran sus ajustes guardados y la lista nueva.`)) return;
-    try {
-      await api('resetear', { sku });
-      s.ajuste = null; delete EDIT[sku]; SEL.delete(sku);
-      repintarSku(sku); pintarResumen(); toast('Restablecido', 'ok');
-    } catch (err) { toast(err.message, 'error'); }
-    return;
-  }
-  if (acc === 'guardar') { await guardarSku(sku); return; }
-});
-
-function repintarSku(sku) {
-  const s = MAPA.get(sku); const el = $(skuId(sku));
-  if (!s || !el) return;
-  el.outerHTML = htmlSku(s);
-  actualizarCalc(sku);
-}
-
-async function guardarSku(sku, silencioso = false) {
-  const s = MAPA.get(sku); const ed = EDIT[sku];
-  if (!ed) { if (!silencioso) toast('No hay cambios para guardar'); return true; }
-  try {
-    const j = await api('guardar', { sku, campos: ed });
-    s.ajuste = j.ajuste; delete EDIT[sku];
-    repintarSku(sku); pintarResumen();
-    if (!silencioso) toast(`${sku} guardado`, 'ok');
-    return true;
-  } catch (err) { toast(`${sku}: ${err.message}`, 'error'); return false; }
-}
-
-$('btnGuardarTodo').addEventListener('click', async () => {
-  const skus = Object.keys(EDIT); let ok = 0;
-  $('btnGuardarTodo').disabled = true;
-  for (const sku of skus) { if (await guardarSku(sku, true)) ok++; }
-  toast(`${ok} de ${skus.length} guardados`, ok === skus.length ? 'ok' : 'error');
-  pintarResumen();
-});
-
-$('buscar').addEventListener('input', pintarLista);
-$('orden').addEventListener('change', pintarLista);
-$('filtros').addEventListener('click', (e) => {
-  const f = e.target.dataset.f; if (!f) return;
-  filtro = f;
-  [...$('filtros').children].forEach(b => b.classList.toggle('activo', b.dataset.f === f));
-  pintarLista();
-});
-
-// ---------------- Parámetros ----------------
-async function guardarParametro(key, valor, input, mostrar) {
-  if (valor === null || Number.isNaN(valor)) { toast('Valor inválido', 'error'); input.value = mostrar(PARAM[key]); return; }
-  try {
-    await api('parametro', { key, valor });
-    PARAM[key] = valor; input.value = mostrar(valor);
-    pintarLista(); toast('Guardado', 'ok');
-  } catch (err) { toast(err.message, 'error'); input.value = mostrar(PARAM[key]); }
-}
-$('pRet').addEventListener('change', () => {
-  const n = parseNum($('pRet').value);
-  guardarParametro('ml_retenciones_pct', n === null || Number.isNaN(n) ? n : n / 100, $('pRet'), v => String(Math.round(v * 1000) / 10).replace('.', ',') + '%');
-});
-$('pUmbral').addEventListener('change', () => {
-  guardarParametro('ml_umbral_envio_gratis', parseNum($('pUmbral').value), $('pUmbral'), v => fmt$(v));
-});
-
-$('btnRefrescar').addEventListener('click', async () => {
-  if (Object.keys(EDIT).length && !confirm('Tenés cambios sin guardar que se pierden al recargar. ¿Seguir?')) return;
-  const b = $('btnRefrescar'); b.disabled = true; b.textContent = 'Actualizando… (~30 s)';
-  try {
-    const j = await api('refrescar_tarifas', {}, 150000);
-    EDIT = {};
-    toast(`Datos de ML al día: ${j.resultado?.procesados ?? '?'} publicaciones`, 'ok');
-    await cargar();
-  } catch (err) { toast(err.message, 'error'); }
-  finally { b.disabled = false; b.textContent = 'Actualizar datos de ML'; }
-});
-
-// ---------------- Aplicar en ML (vista previa + confirmación) ----------------
-let PREV = [];      // filas de la vista previa de ml-precios-bulk
-let aplicando = false;
-
+let PREV = [], aplicando = false;
 function abrirHoja() { $('hoja').classList.add('show'); }
 function cerrarHoja() { if (aplicando) return; $('hoja').classList.remove('show'); }
-$('hojaCerrar').addEventListener('click', cerrarHoja);
-
-$('btnAplicar').addEventListener('click', async () => {
-  const pedido = [...SEL].map(sku => MAPA.get(sku)).filter(Boolean).map(s => ({ s, c: calc(s) }))
-    .filter(x => x.c.ln && x.c.ln !== x.c.listaHoy)
-    .map(x => ({ sku: x.s.sku, precio: Math.round(x.c.ln) }));
+function estadoChip(est) {
+  const m = { OK: ['ok', 'Se actualiza'], APLICADO: ['ok', 'Aplicado'], REVISAR_VARIACIONES: ['warn', 'Tiene variaciones'], OMITIDA_STATUS: ['warn', 'Omitida'], OMITIDA_TOPE: ['warn', 'Omitida (tope)'],
+    SKU_NO_ENCONTRADO: ['bad', 'SKU sin publicación'], PRECIO_INVALIDO: ['bad', 'Precio inválido'], MAYORISTA_INVALIDO: ['bad', 'Mayorista inválido'], ERROR: ['bad', 'Error'] };
+  const [cls, txt] = m[est] || ['', est];
+  return `<span class="chip ${cls}">${esc(txt)}</span>`;
+}
+async function iniciarAplicar() {
+  const conCambios = [...SEL].filter(s => EDIT.P.has(s));
+  if (conCambios.length || EDIT.B.size) { toast('Guardá los cambios antes de aplicar precios en ML.', 'error'); return; }
+  const pedido = [...SEL].map(s => calcP(s)).filter(r => r && r.precio_ml !== null).map(r => ({ sku: r.sku, precio: r.precio_ml }));
   if (!pedido.length) return;
   PREV = [];
-  $('hojaTitulo').textContent = 'Aplicar precios en Mercado Libre';
+  $('hojaTitulo').textContent = 'Aplicar el Precio ML (columna M) en Mercado Libre';
   $('hojaCuerpo').innerHTML = `
-    <div class="aviso-box">Esto cambia el <b>precio de lista</b> en todas las publicaciones activas de cada SKU. Si una publicación tiene una promoción activa, Mercado Libre puede rechazar el cambio o la promo puede quedar desalineada. En ese caso usá la app de promociones: bajar las promos, aplicar acá y volver a subirlas.</div>
-    <div class="progreso" id="prevProg">Armando la vista previa de ${pedido.length} SKU…</div>
-    <div id="prevRes"></div>`;
+    <div class="aviso-box">Esto cambia el <b>precio de lista</b> en todas las publicaciones activas de cada SKU con el valor de la columna M. Si una publicación tiene una promoción activa, Mercado Libre puede rechazar el cambio: bajá la promo desde la app de promociones, aplicá acá y volvé a subirla.</div>
+    <div class="progreso" id="prevProg">Armando la vista previa de ${pedido.length} SKU…</div><div id="prevRes"></div>`;
   $('hojaPie').innerHTML = '';
   abrirHoja();
   try {
@@ -757,40 +1193,24 @@ $('btnAplicar').addEventListener('click', async () => {
     }
     $('prevProg').textContent = 'Vista previa lista. No se cambió nada todavía.';
     pintarPreview();
-  } catch (err) {
-    $('prevProg').textContent = 'Error en la vista previa: ' + err.message;
-  }
-});
-
-function estadoChip(est) {
-  const m = { OK: ['ok', 'Se actualiza'], APLICADO: ['ok', 'Aplicado'], REVISAR_VARIACIONES: ['warn', 'Tiene variaciones'], OMITIDA_STATUS: ['warn', 'Omitida'], OMITIDA_TOPE: ['warn', 'Omitida (tope)'],
-    SKU_NO_ENCONTRADO: ['bad', 'SKU sin publicación'], PRECIO_INVALIDO: ['bad', 'Precio inválido'], MAYORISTA_INVALIDO: ['bad', 'Mayorista inválido'], ERROR: ['bad', 'Error'] };
-  const [cls, txt] = m[est] || ['', est];
-  return `<span class="chip ${cls}">${esc(txt)}</span>`;
+  } catch (err) { $('prevProg').textContent = 'Error en la vista previa: ' + err.message; }
 }
-
 function pintarPreview() {
   const ok = PREV.filter(f => f.estado === 'OK' && f.precio_nuevo != null);
   const otros = PREV.length - ok.length;
-  const filas = PREV.map(f => `
-    <div class="fila-prev">
-      <span><b>${esc(f.sku)}</b> · <span class="mono">${esc(f.item_id || '')}</span> ${estadoChip(f.estado)}${f.warning_grande ? ' <span class="chip warn">Cambio grande</span>' : ''}</span>
+  $('prevRes').innerHTML = `<div class="resumen-prev"><span class="chip ok">${ok.length} se actualizan</span>${otros ? `<span class="chip warn">${otros} no se tocan</span>` : ''}</div>` + PREV.map(f => `
+    <div class="fila-prev"><span><b>${esc(f.sku)}</b> · <span class="mono">${esc(f.item_id || '')}</span> ${estadoChip(f.estado)}${f.warning_grande ? ' <span class="chip warn">Cambio grande</span>' : ''}</span>
       <span class="mono">${f.precio_antes != null ? fmt$(f.precio_antes) : '—'} → ${f.precio_nuevo != null ? fmt$(f.precio_nuevo) : '—'}${f.pct != null ? ` <small class="${f.pct > 0 ? 'pos' : 'neg'}">${f.pct > 0 ? '+' : ''}${String(f.pct).replace('.', ',')}%</small>` : ''}</span>
-      <span class="t">${esc(f.title || f.detalle || '')}${f.aviso_mayorista ? ' · ⚠ ' + esc(f.aviso_mayorista) : ''}</span>
-    </div>`).join('');
-  $('prevRes').innerHTML = `<div class="resumen-prev"><span class="chip ok">${ok.length} se actualizan</span>${otros ? `<span class="chip warn">${otros} no se tocan</span>` : ''}</div>${filas}`;
+      <span class="t">${esc(f.title || f.detalle || '')}${f.aviso_mayorista ? ' · ⚠ ' + esc(f.aviso_mayorista) : ''}</span></div>`).join('');
   if (!ok.length) { $('hojaPie').innerHTML = '<div class="progreso">No hay publicaciones para actualizar.</div>'; return; }
-  $('hojaPie').innerHTML = `
-    <div style="font-size:13px;color:var(--text-dim)">Para confirmar, escribí <b style="color:var(--text)">APLICAR PRECIOS</b>:</div>
+  $('hojaPie').innerHTML = `<div style="font-size:13px;color:var(--text-dim)">Para confirmar, escribí <b style="color:var(--text)">APLICAR PRECIOS</b>:</div>
     <input type="text" id="confirmInput" autocomplete="off" autocapitalize="characters">
     <button class="btn" id="btnConfirmar" style="width:100%" disabled>Aplicar ${ok.length} publicaciones</button>`;
   $('confirmInput').addEventListener('input', () => { $('btnConfirmar').disabled = $('confirmInput').value.trim().toUpperCase() !== 'APLICAR PRECIOS'; });
   $('btnConfirmar').addEventListener('click', () => aplicar(ok));
 }
-
 async function aplicar(ok) {
-  aplicando = true;
-  $('hojaCerrar').disabled = true;
+  aplicando = true; $('hojaCerrar').disabled = true;
   $('hojaPie').innerHTML = '<div class="progreso" id="aplProg">Aplicando…</div>';
   let log = [];
   try {
@@ -800,26 +1220,175 @@ async function aplicar(ok) {
       const j = await postJSON(API_PRECIOS, { accion: 'aplicar', items: tanda }, 120000);
       log = log.concat(j.log || []);
     }
-  } catch (err) {
-    toast('Se cortó la aplicación: ' + err.message, 'error');
-  }
+  } catch (err) { toast('Se cortó la aplicación: ' + err.message, 'error'); }
   aplicando = false; $('hojaCerrar').disabled = false;
-  const aplicados = log.filter(l => l.estado === 'APLICADO').length;
-  const errores = log.filter(l => l.estado !== 'APLICADO').length;
-  try { await api('log_aplicacion', { filas: log.map(l => ({ sku: l.sku, item_id: l.item_id, precio_antes: l.precio_antes, precio_despues: l.precio_despues, estado: l.estado, detalle: l.detalle ?? null })) }); } catch (_) { /* el log no bloquea */ }
+  const aplicados = log.filter(l => l.estado === 'APLICADO').length, errores = log.length - aplicados;
+  try { await postJSON(API_DATA, { accion: 'log_aplicacion', filas: log.map(l => ({ sku: l.sku, item_id: l.item_id, precio_antes: l.precio_antes, precio_despues: l.precio_despues, estado: l.estado, detalle: l.detalle ?? null })) }); } catch (_) { /* el log no bloquea */ }
   $('hojaTitulo').textContent = 'Resultado';
-  $('hojaCuerpo').innerHTML = `
-    <div class="resumen-prev"><span class="chip ok">${aplicados} aplicados</span>${errores ? `<span class="chip bad">${errores} con error</span>` : ''}</div>
-    ${log.map(l => `<div class="fila-prev"><span><b>${esc(l.sku || '')}</b> · <span class="mono">${esc(l.item_id || '')}</span> ${estadoChip(l.estado)}</span>
+  $('hojaCuerpo').innerHTML = `<div class="resumen-prev"><span class="chip ok">${aplicados} aplicados</span>${errores ? `<span class="chip bad">${errores} con error</span>` : ''}</div>` +
+    log.map(l => `<div class="fila-prev"><span><b>${esc(l.sku || '')}</b> · <span class="mono">${esc(l.item_id || '')}</span> ${estadoChip(l.estado)}</span>
       <span class="mono">${l.precio_antes != null ? fmt$(l.precio_antes) : '—'} → ${l.precio_despues != null ? fmt$(l.precio_despues) : '—'}</span>
-      ${l.estado !== 'APLICADO' ? `<span class="t">${esc(typeof l.detalle === 'string' ? l.detalle : (l.detalle?.message || JSON.stringify(l.detalle || '')))}</span>` : ''}</div>`).join('')}
-    ${errores ? '<div class="aviso-box" style="margin-top:12px">Si el error dice que la publicación tiene una promoción activa: bajala desde la app de promociones, aplicá de nuevo y después volvé a subirla.</div>' : ''}`;
-  $('hojaPie').innerHTML = '<button class="btn" id="btnPostAplicar" style="width:100%">Actualizar datos de ML y cerrar</button>';
-  $('btnPostAplicar').addEventListener('click', async () => {
-    cerrarHoja();
-    if (aplicados) { SEL.clear(); $('btnRefrescar').click(); }
-  });
+      ${l.estado !== 'APLICADO' ? `<span class="t">${esc(typeof l.detalle === 'string' ? l.detalle : JSON.stringify(l.detalle || ''))}</span>` : ''}</div>`).join('');
+  $('hojaPie').innerHTML = '<button class="btn" id="btnPostAplicar" style="width:100%">Cerrar</button>';
+  $('btnPostAplicar').addEventListener('click', () => { cerrarHoja(); if (aplicados) { SEL.clear(); actualizarBotones(); pintarVista(); } });
 }
+
+// ---------------- Eventos ----------------
+$('tabs').addEventListener('click', (e) => {
+  const s = e.target.dataset.s; if (!s || s === hoja) return;
+  if (editando) terminarEdicion(true);
+  hoja = s; SELC = null;
+  [...$('tabs').querySelectorAll('button')].forEach(b => b.classList.toggle('activo', b.dataset.s === s));
+  pintarFiltros(); pintarVista(); alInicio();
+});
+function alInicio() { for (const id of ['gridWrap', 'cardsWrap', 'paramWrap', 'histWrap']) { $(id).scrollTop = 0; $(id).scrollLeft = 0; } }
+$('buscar').addEventListener('input', () => { pintarVista(); $('gridWrap').scrollTop = 0; $('cardsWrap').scrollTop = 0; });
+$('filtro').addEventListener('change', () => { pintarVista(); $('gridWrap').scrollTop = 0; $('cardsWrap').scrollTop = 0; });
+$('btnVista').addEventListener('click', () => { if (editando) terminarEdicion(true); vistaCards = !vistaCards; pintarVista(); });
+$('btnDeshacer').addEventListener('click', deshacer);
+$('btnGuardar').addEventListener('click', guardar);
+$('btnAplicar').addEventListener('click', iniciarAplicar);
+$('btnMenu').addEventListener('click', (e) => { e.stopPropagation(); pintarMenu(); $('menu').classList.toggle('oculto'); });
+$('menu').addEventListener('click', (e) => { const b = e.target.closest('button[data-m]'); if (b) accionMenu(b.dataset.m); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) $('menu').classList.add('oculto'); });
+$('hojaCerrar').addEventListener('click', cerrarHoja);
+
+// Planilla: clic, doble clic, ordenar, marcar
+$('gridWrap').addEventListener('click', (e) => {
+  const chk = e.target.closest('input[data-sel]');
+  if (chk) { chk.checked ? SEL.add(chk.dataset.sel) : SEL.delete(chk.dataset.sel); chk.closest('tr').classList.toggle('marcada', chk.checked); actualizarBotones(); return; }
+  if (e.target.id === 'selTodos') {
+    const on = e.target.checked;
+    for (const sku of ROWS) { const r = calcP(sku); if (on && r && r.precio_ml !== null) SEL.add(sku); if (!on) SEL.delete(sku); }
+    pintarVista(); return;
+  }
+  const th = e.target.closest('thead tr.nombres th[data-k]');
+  if (th) {
+    const k = th.dataset.k, o = orden[hoja];
+    orden[hoja] = !o || o.k !== k ? { k, dir: 'asc' } : o.dir === 'asc' ? { k, dir: 'desc' } : null;
+    pintarVista(); return;
+  }
+  if (e.target.closest('a')) return;
+  const td = e.target.closest('tbody td[data-k]');
+  if (td) { if (editando && td.contains(editando.input)) return; if (editando) terminarEdicion(true); seleccionar(td.parentElement.dataset.r, td.dataset.k, false); }
+});
+$('gridWrap').addEventListener('dblclick', (e) => {
+  const td = e.target.closest('tbody td[data-k]'); if (!td || e.target.closest('a')) return;
+  seleccionar(td.parentElement.dataset.r, td.dataset.k, false); empezarEdicion();
+});
+// Teclado tipo Excel
+document.addEventListener('keydown', (e) => {
+  if (!AUTH || !['P', 'B'].includes(hoja) || vistaCards) return;
+  if ($('hoja').classList.contains('show') || !$('modalCols').classList.contains('oculto')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardar(); return; }
+  if (editando) {
+    if (e.key === 'Enter') { e.preventDefault(); terminarEdicion(true); mover(e.shiftKey ? -1 : 1, 0); }
+    else if (e.key === 'Tab') { e.preventDefault(); terminarEdicion(true); mover(0, e.shiftKey ? -1 : 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); terminarEdicion(false); }
+    return;
+  }
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') && t.id !== 'gridWrap') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); deshacer(); return; }
+  if (!SELC) return;
+  const nav = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  if (nav[e.key]) { e.preventDefault(); mover(...nav[e.key]); return; }
+  if (e.key === 'Tab') { e.preventDefault(); mover(0, e.shiftKey ? -1 : 1); return; }
+  if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); empezarEdicion(); return; }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    const c = colDe(SELC.k);
+    if (c && c.t === 'in') { e.preventDefault(); if (aplicarValor(hoja, SELC.r, SELC.k, '')) repintarTrasCambio(hoja, SELC.r); }
+    return;
+  }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const c = colDe(SELC.k);
+    if (c && c.t === 'in') { e.preventDefault(); empezarEdicion(e.key); }
+  }
+});
+document.addEventListener('copy', (e) => {
+  if (editando || !SELC || !['P', 'B'].includes(hoja) || vistaCards) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'gridWrap') return;
+  const c = colDe(SELC.k); const r = calcFila(hoja, SELC.r); if (!c || !r) return;
+  const v = r[c.k];
+  e.clipboardData.setData('text/plain', v === null || v === undefined ? '' : (esNum(v) ? String(v).replace('.', ',') : String(v)));
+  e.preventDefault(); toast('Copiado');
+});
+document.addEventListener('paste', (e) => {
+  if (editando || !SELC || !['P', 'B'].includes(hoja) || vistaCards) return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') && t.id !== 'gridWrap') return;
+  const txt = e.clipboardData.getData('text/plain'); if (!txt) return;
+  e.preventDefault(); pegar(txt);
+});
+// Barra de fórmulas editable para celdas de carga
+$('fxInput').addEventListener('change', () => {
+  if (!SELC || $('fxInput').readOnly) return;
+  if (aplicarValor(hoja, SELC.r, SELC.k, $('fxInput').value)) repintarTrasCambio(hoja, SELC.r);
+});
+$('fxInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('gridWrap').focus({ preventScroll: true }); }
+  else if (e.key === 'Escape') { e.preventDefault(); const sel = SELC; SELC = null; SELC = sel; const c = sel && colDe(sel.k); const r = sel && calcFila(hoja, sel.r); if (c && r) $('fxInput').value = valorParaEditar(c, r[c.k]); $('gridWrap').focus({ preventScroll: true }); }
+});
+
+// Tarjetas
+$('cardsWrap').addEventListener('click', (e) => {
+  const chk = e.target.closest('input[data-sel]');
+  if (chk) { e.stopPropagation(); chk.checked ? SEL.add(chk.dataset.sel) : SEL.delete(chk.dataset.sel); actualizarBotones(); return; }
+  if (e.target.closest('a')) return;
+  const cab = e.target.closest('[data-abrir]');
+  if (cab) { const card = cab.closest('.card'); const id = hoja + ':' + card.dataset.r; ABIERTAS.has(id) ? ABIERTAS.delete(id) : ABIERTAS.add(id); repintarCard(hoja, card.dataset.r); }
+});
+$('cardsWrap').addEventListener('change', (e) => {
+  const el = e.target.closest('[data-k]'); if (!el || !el.closest('.det')) return;
+  const clave = el.closest('.card').dataset.r;
+  if (aplicarValor(hoja, clave, el.dataset.k, el.value)) repintarCard(hoja, clave);
+  if (hoja === 'B') for (const sku of (USADO.get(clave) || [])) repintarCard('P', sku);
+});
+
+// Columnas
+$('btnCols').addEventListener('click', () => {
+  const cols = HOJAS[hoja].cols.filter(c => c.t !== 'key');
+  $('colsLista').innerHTML = cols.map(c => `<label><input type="checkbox" data-c="${c.k}" ${VIS[hoja].includes(c.k) ? 'checked' : ''}><b>${esc(c.l)}</b>${esc(c.h)}${c.t === 'calc' ? ' <span style="color:var(--text-dim)">· fórmula</span>' : ''}</label>`).join('');
+  $('modalCols').classList.remove('oculto');
+});
+$('colsLista').addEventListener('change', (e) => {
+  const k = e.target.dataset.c; if (!k) return;
+  const set = new Set(VIS[hoja]); e.target.checked ? set.add(k) : set.delete(k);
+  VIS[hoja] = HOJAS[hoja].cols.filter(c => set.has(c.k)).map(c => c.k); guardarVisibles();
+});
+$('colsPricing').addEventListener('click', () => { VIS[hoja] = HOJAS[hoja].cols.filter(c => c.def).map(c => c.k); guardarVisibles(); $('btnCols').click(); });
+$('colsTodas').addEventListener('click', () => { VIS[hoja] = HOJAS[hoja].cols.map(c => c.k); guardarVisibles(); $('btnCols').click(); });
+$('colsCerrar').addEventListener('click', () => { $('modalCols').classList.add('oculto'); pintarVista(); });
+
+// Parámetros
+$('paramWrap').addEventListener('change', (e) => { const k = e.target.dataset.p; if (k) guardarParam(k, e.target).then(() => { if (vistaCards) return; }); });
+
+window.addEventListener('beforeunload', (e) => { if (cantCambios()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------- Login ----------------
+async function hacerLogin() {
+  const email = $('gateEmail').value.trim(), password = $('gatePass').value;
+  $('gateError').textContent = '';
+  if (!email || !password) { $('gateError').textContent = 'Completá email y contraseña.'; return; }
+  $('gateBtn').disabled = true; $('gateBtn').textContent = 'Ingresando…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { $('gateError').textContent = 'No se pudo iniciar sesión. Revisá tus datos.'; }
+  $('gateBtn').disabled = false; $('gateBtn').textContent = 'Ingresar';
+}
+$('gateBtn').addEventListener('click', hacerLogin);
+$('gatePass').addEventListener('keydown', e => { if (e.key === 'Enter') hacerLogin(); });
+$('btnLogout').addEventListener('click', () => { if (cantCambios() && !confirm('Tenés cambios sin guardar. ¿Salir igual?')) return; sb.auth.signOut(); });
+
+sb.auth.onAuthStateChange(async (_ev, session) => {
+  if (session) {
+    AUTH = 'Bearer ' + session.access_token;
+    $('gate').classList.add('oculto'); $('app').classList.remove('oculto');
+    $('userNombre').textContent = String(session.user?.email || '').split('@')[0];
+    if (!arrancado) { arrancado = true; await cargar(); }
+  } else {
+    AUTH = null; arrancado = false;
+    $('app').classList.add('oculto'); $('gate').classList.remove('oculto');
+  }
+});
 </script>
 </body>
 </html>
