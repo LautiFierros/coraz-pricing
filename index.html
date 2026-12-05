@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>CORAZ · Pricing</title>
+<link rel="icon" href="data:,">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* Identidad CORAZ: misma paleta que coraz-compras / coraz-pagos / coraz-stock */
+:root{
+  --bg:#14120f; --panel:#1d1a15; --panel-2:#262119; --line:#3a3226;
+  --amber:#e8891a; --amber-dim:#8a5518; --text:#f2ede2; --text-dim:#a89e8c;
+  --ok:#4a9d5f; --bad:#c14b3a; --warn:#d4a12a; --info:#4a8a9d;
+  --radius:10px; --radius-sm:7px;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{
+  background:var(--bg); color:var(--text);
+  font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
+  overscroll-behavior:none; -webkit-tap-highlight-color:transparent;
+  min-height:100vh; padding-bottom:110px;
+}
+.mono{ font-family:"SF Mono","Consolas",monospace; }
+.oculto{ display:none !important; }
+button{ font-family:inherit; }
+a{ color:var(--amber); }
+
+header{
+  position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line);
+  padding:14px 16px; display:flex; align-items:center; justify-content:space-between;
+}
+header h1{ font-size:15px; letter-spacing:.12em; text-transform:uppercase; margin:0; color:var(--amber); font-weight:700; }
+header h1 span{ color:var(--text-dim); font-weight:400; letter-spacing:.04em; }
+#userChip{ font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:8px; }
+#userChip button{ background:none; border:1px solid var(--line); color:var(--text-dim); border-radius:6px; padding:4px 8px; font-size:11px; cursor:pointer; }
+
+main{ max-width:760px; margin:0 auto; padding:14px 16px; }
+.card{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+.card h2{ font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-dim); margin:0 0 12px; font-weight:600; }
+
+/* Resumen */
+.kpis{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.kpi span{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:3px; }
+.kpi b{ font-size:17px; }
+.kpi small{ display:block; font-size:11px; margin-top:2px; }
+.pos{ color:#7cc28e; } .neg{ color:#f0a597; }
+.params{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
+.params label{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:4px; }
+.params input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
+.meta{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px; font-size:12px; color:var(--text-dim); }
+.meta button{ white-space:nowrap; }
+
+/* Filtros */
+.barra{ display:flex; gap:8px; margin-bottom:10px; }
+.barra input,.barra select{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:10px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
+.barra input{ flex:1; min-width:0; }
+.seg{ display:flex; background:var(--panel-2); border:1px solid var(--line); border-radius:var(--radius-sm); padding:3px; gap:3px; margin-bottom:12px; overflow-x:auto; }
+.seg button{ flex:1; background:none; border:none; color:var(--text-dim); padding:8px 6px; border-radius:5px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.seg button.activo{ background:var(--amber); color:#1a1208; }
+
+/* Botones */
+.btn{ background:var(--amber); color:#1a1208; border:none; border-radius:var(--radius-sm); padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; }
+.btn:disabled{ opacity:.45; cursor:default; }
+.btn-sec{ background:none; border:1px solid var(--line); color:var(--text); border-radius:var(--radius-sm); padding:9px 12px; font-size:13px; cursor:pointer; }
+.btn-sec:disabled{ opacity:.45; }
+.btn-mini{ background:var(--panel-2); border:1px solid var(--line); color:var(--amber); border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer; white-space:nowrap; }
+
+/* Tarjeta SKU */
+.sku{ background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden; }
+.sku.sucio{ border-color:var(--amber-dim); }
+.sku .cab{ padding:12px 14px 10px; }
+.sku .l1{ display:flex; align-items:center; gap:8px; }
+.sku .l1 input[type=checkbox]{ width:20px; height:20px; accent-color:var(--amber); margin:0; flex:none; }
+.sku .cod{ color:var(--amber); font-weight:700; font-size:15px; }
+.sku .l1 .der{ margin-left:auto; font-size:12px; color:var(--text-dim); white-space:nowrap; }
+.sku .desc{ font-size:12px; color:var(--text-dim); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chip{ font-size:10px; text-transform:uppercase; letter-spacing:.05em; border:1px solid var(--line); color:var(--text-dim); border-radius:20px; padding:2px 7px; white-space:nowrap; }
+.chip.prem{ border-color:#5b3f6b; color:#c9a4dd; }
+.chip.warn{ border-color:#6b5317; color:var(--warn); }
+.chip.bad{ border-color:#6b2a20; color:#f0a597; }
+.chip.ok{ border-color:#2f5e3a; color:#7cc28e; }
+.precios{ display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:8px; margin-top:10px; align-items:end; }
+.precios .p span{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:3px; }
+.precios .p b{ font-size:15px; }
+.precios .p small{ font-size:11px; margin-left:3px; }
+.precios input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:7px 8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; font-weight:600; }
+.precios input:focus,.campos input:focus,.params input:focus,.barra input:focus{ outline:none; border-color:var(--amber); }
+.precios input.cambio{ border-color:var(--amber); color:var(--amber); }
+.margenes{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:9px; font-size:12px; color:var(--text-dim); }
+.margenes b{ color:var(--text); font-weight:600; }
+.avisos{ margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.aviso{ font-size:12px; color:var(--warn); line-height:1.35; }
+.aviso.bad{ color:#f0a597; }
+.toggle{ display:flex; justify-content:space-between; align-items:center; margin-top:8px; }
+.toggle button{ background:none; border:none; color:var(--amber); font-size:13px; padding:4px 0; cursor:pointer; }
+
+.det{ border-top:1px solid var(--line); background:var(--panel-2); padding:12px 14px; }
+.campos{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+@media (max-width:420px){ .campos{ grid-template-columns:repeat(2,1fr); } }
+.campos label{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-dim); margin-bottom:3px; }
+.campos input{ width:100%; background:var(--panel); border:1px solid var(--line); color:var(--text); padding:8px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; }
+.campos input.aj{ border-color:var(--amber-dim); color:var(--amber); }
+.campos .base{ font-size:10px; color:var(--text-dim); margin-top:3px; line-height:1.3; }
+.campos .base a{ cursor:pointer; text-decoration:underline; }
+.calc{ margin-top:12px; font-size:13px; line-height:1.7; }
+.calc div{ display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed var(--line); }
+.calc span{ color:var(--text-dim); }
+.formula{ font-size:11px; color:var(--text-dim); margin-top:8px; line-height:1.4; }
+.acciones{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.acciones > *{ flex:1; }
+details.pubs{ margin-top:12px; font-size:12px; }
+details.pubs summary{ cursor:pointer; color:var(--amber); }
+.pub{ display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); }
+.pub .t{ color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pub .v{ white-space:nowrap; text-align:right; }
+.estado-lista{ text-align:center; color:var(--text-dim); padding:30px 10px; font-size:14px; }
+.estado-lista.error{ color:var(--bad); }
+
+/* Barra inferior */
+#barraAcc{
+  position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--panel); border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+#barraAcc .in{ max-width:760px; margin:0 auto; display:flex; gap:8px; align-items:center; }
+#barraAcc .in > button{ flex:1; padding:11px 8px; font-size:14px; }
+#barraAcc .txt{ font-size:12px; color:var(--text-dim); flex:1.2; line-height:1.3; }
+
+/* Hoja de aplicar */
+.hoja-overlay{ position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.65); display:none; align-items:flex-end; justify-content:center; }
+.hoja-overlay.show{ display:flex; }
+.hoja{ background:var(--panel); border:1px solid var(--line); border-radius:14px 14px 0 0; width:100%; max-width:760px; max-height:92vh; display:flex; flex-direction:column; }
+.hoja .top{ padding:16px 16px 10px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+.hoja .top h3{ margin:0; font-size:16px; }
+.hoja .cuerpo{ padding:12px 16px; overflow:auto; flex:1; }
+.hoja .pie{ padding:12px 16px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
+.aviso-box{ background:#2b2214; border:1px solid var(--amber-dim); color:#f1c27d; border-radius:var(--radius-sm); padding:10px 12px; font-size:12px; line-height:1.45; margin-bottom:12px; }
+.fila-prev{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.fila-prev .t{ font-size:11px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; grid-column:1 / -1; }
+.fila-prev .est{ font-size:11px; }
+.resumen-prev{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+#confirmInput{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 10px; border-radius:var(--radius-sm); font-size:16px; font-family:inherit; margin:8px 0 10px; }
+.progreso{ font-size:13px; color:var(--text-dim); margin:8px 0; }
+
+/* Login */
+#gate{ position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:24px; }
+#gate .box{ width:100%; max-width:340px; }
+#gate h1{ text-align:center; font-size:16px; letter-spacing:.12em; text-transform:uppercase; color:var(--amber); margin:0 0 4px; }
+#gate .sub{ text-align:center; font-size:12px; color:var(--text-dim); margin-bottom:22px; }
+#gate .field{ margin-bottom:12px; }
+#gate label{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-dim); margin-bottom:5px; }
+#gate input{ width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 10px; border-radius:var(--radius-sm); font-size:16px; }
+#gate .btn{ width:100%; }
+#gateError{ color:var(--bad); font-size:12px; text-align:center; margin-top:10px; min-height:16px; }
+
+#toast{
+  position:fixed; left:50%; bottom:calc(84px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(20px);
+  background:var(--panel-2); border:1px solid var(--line); color:var(--text); padding:11px 16px; border-radius:var(--radius-sm);
+  font-size:14px; opacity:0; pointer-events:none; transition:all .2s; z-index:120; max-width:90vw; text-align:center;
+}
+#toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+#toast.error{ border-color:var(--bad); color:#f0a597; }
+#toast.ok{ border-color:#2f5e3a; color:#9ad6a9; }
+#cdnFail{ display:none; position:fixed; inset:0; z-index:200; background:var(--bg); align-items:center; justify-content:center; padding:30px; text-align:center; color:var(--text-dim); }
+#cdnFail.show{ display:flex; }
+</style>
+</head>
+<body>
+
+<div id="cdnFail">No se pudo cargar la librería de conexión. Revisá internet y recargá la página.</div>
+
+<!-- Login -->
+<div id="gate">
+  <div class="box">
+    <h1>CORAZ · Pricing</h1>
+    <div class="sub">Iniciá sesión con tu cuenta CORAZ</div>
+    <div class="field"><label>Email</label><input type="email" id="gateEmail" autocomplete="username" inputmode="email"></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="gatePass" autocomplete="current-password"></div>
+    <button class="btn" id="gateBtn">Ingresar</button>
+    <div id="gateError"></div>
+  </div>
+</div>
+
+<div id="app" class="oculto">
+  <header>
+    <h1>CORAZ <span>· Pricing</span></h1>
+    <div id="userChip"><span id="userNombre"></span><button id="btnLogout">Salir</button></div>
+  </header>
+
+  <main>
+    <div class="card" id="resumen">
+      <h2>Margen por mes (ventas de 60 días ÷ 2)</h2>
+      <div class="kpis">
+        <div class="kpi"><span>Hoy</span><b class="mono" id="kHoy">—</b></div>
+        <div class="kpi"><span>Con lista nueva</span><b class="mono" id="kNuevo">—</b><small id="kNuevoDif"></small></div>
+        <div class="kpi"><span>Todo al objetivo</span><b class="mono" id="kObj">—</b><small id="kObjDif"></small></div>
+      </div>
+      <div class="params">
+        <div><label>Retenciones MP (% del bruto)</label><input type="text" inputmode="decimal" id="pRet"></div>
+        <div><label>Envío gratis lo pagás desde</label><input type="text" inputmode="numeric" id="pUmbral"></div>
+      </div>
+      <div class="meta"><span id="metaTarifas">—</span><button class="btn-sec" id="btnRefrescar">Actualizar datos de ML</button></div>
+    </div>
+
+    <div class="barra">
+      <input type="search" id="buscar" placeholder="Buscá por SKU o descripción" autocomplete="off">
+      <select id="orden">
+        <option value="ventas">Más vendidos</option>
+        <option value="suba">Más atrasados</option>
+        <option value="impacto">Mayor impacto</option>
+        <option value="sku">SKU</option>
+      </select>
+    </div>
+    <div class="seg" id="filtros">
+      <button data-f="ventas" class="activo">Con ventas</button>
+      <button data-f="bajo">Bajo objetivo</button>
+      <button data-f="cambios">Con cambios</button>
+      <button data-f="todos">Todos</button>
+    </div>
+
+    <div id="lista"><div class="estado-lista">Cargando…</div></div>
+  </main>
+
+  <div id="barraAcc">
+    <div class="in">
+      <div class="txt" id="barraTxt"></div>
+      <button class="btn-sec" id="btnGuardarTodo" disabled>Guardar</button>
+      <button class="btn" id="btnAplicar" disabled>Aplicar en ML</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hoja: vista previa y aplicación en ML -->
+<div class="hoja-overlay" id="hoja">
+  <div class="hoja">
+    <div class="top"><h3 id="hojaTitulo">Aplicar precios en Mercado Libre</h3><button class="btn-sec" id="hojaCerrar">Cerrar</button></div>
+    <div class="cuerpo" id="hojaCuerpo"></div>
+    <div class="pie" id="hojaPie"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const APP_VERSION = '2026-11-19.1';
+const SUPABASE_URL = 'https://kvewsxrfogosjwehookj.supabase.co';
+const API = SUPABASE_URL + '/functions/v1/pricing-data';
+const API_PRECIOS = SUPABASE_URL + '/functions/v1/ml-precios-bulk';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt2ZXdzeHJmb2dvc2p3ZWhvb2tqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3OTA2OTksImV4cCI6MjEwMTM2NjY5OX0.6oyDPFG_8hAAULXCUn6uO7C-abxMSOxxMFFJ_xBFZHY';
+const CAMPOS = ['costo', 'margen_obj', 'comision', 'cargo_fijo', 'logistica', 'promo'];
+const CAMPOS_PCT = ['margen_obj', 'comision', 'promo'];
+const ETIQUETAS = { costo: 'Costo real', margen_obj: 'Margen objetivo', comision: 'Comisión ML', cargo_fijo: 'Cargo fijo ML', logistica: 'Logística x u.', promo: 'Promo' };
+const TANDA_PREVIEW = 12, TANDA_APLICAR = 12, MIN_UNIDADES_MAYORISTA = 5;
+
+if (typeof window.supabase === 'undefined') {
+  document.getElementById('cdnFail').classList.add('show');
+  throw new Error('supabase-js no cargó');
+}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ---------------- Estado ----------------
+let AUTH = null;
+let arrancado = false;
+let SKUS = [];               // de pricing-data (fn_pricing_base)
+let MAPA = new Map();        // sku -> objeto
+let PARAM = { ml_retenciones_pct: 0.031, ml_umbral_envio_gratis: 33000 };
+let EDIT = {};               // sku -> { campo: valor | null } cambios sin guardar
+let SEL = new Set();         // skus marcados para aplicar
+let ABIERTOS = new Set();    // skus con el desglose abierto
+let filtro = 'ventas';
+let TARIFAS_AT = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmt$ = (n) => (n === null || n === undefined || !isFinite(n)) ? '—' : new Intl.NumberFormat('es-AR', { style:'currency', currency:'ARS', maximumFractionDigits:0 }).format(Math.round(n));
+const fmtPct = (n, d = 1) => (n === null || n === undefined || !isFinite(n)) ? '—' : new Intl.NumberFormat('es-AR', { maximumFractionDigits:d, minimumFractionDigits:0 }).format(n * 100) + '%';
+const fmtSigno = (n) => (n > 0 ? '+' : '') ;
+const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const skuId = (sku) => 'k_' + String(sku).replace(/[^a-zA-Z0-9]/g, '_');
+
+// "1.234,5" / "1234.5" / "35%" -> número (null si vacío, NaN si inválido)
+function parseNum(txt) {
+  let s = String(txt ?? '').trim().replace(/\$|%|\s/g, '');
+  if (s === '') return null;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function inputDe(campo, v) {
+  if (v === null || v === undefined || !isFinite(v)) return '';
+  if (CAMPOS_PCT.includes(campo)) return String(Math.round(v * 10000) / 100).replace('.', ',');
+  return String(Math.round(v));
+}
+function redondearSug(x) {
+  if (!(x > 0)) return null;
+  if (x >= 10000) return Math.ceil(x / 100) * 100;
+  if (x >= 1000) return Math.ceil(x / 10) * 10;
+  return Math.ceil(x);
+}
+
+function toast(msg, tipo = '') {
+  const t = $('toast'); t.textContent = msg; t.className = 'show ' + tipo;
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.className = '', tipo === 'error' ? 5000 : 2500);
+}
+
+async function postJSON(url, body, timeoutMs = 25000) {
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: AUTH, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) { await sb.auth.signOut(); throw new Error('Sesión vencida o usuario sin acceso'); }
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('El servidor tardó demasiado. Probá de nuevo.');
+    throw e;
+  } finally { clearTimeout(tm); }
+}
+const api = (accion, datos = {}, timeoutMs) => postJSON(API, { accion, ...datos }, timeoutMs);
+
+// ---------------- Login ----------------
+async function hacerLogin() {
+  const email = $('gateEmail').value.trim(), password = $('gatePass').value;
+  $('gateError').textContent = '';
+  if (!email || !password) { $('gateError').textContent = 'Completá email y contraseña.'; return; }
+  $('gateBtn').disabled = true; $('gateBtn').textContent = 'Ingresando…';
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { $('gateError').textContent = 'No se pudo iniciar sesión. Revisá tus datos.'; $('gateBtn').disabled = false; $('gateBtn').textContent = 'Ingresar'; }
+}
+$('gateBtn').addEventListener('click', hacerLogin);
+$('gatePass').addEventListener('keydown', e => { if (e.key === 'Enter') hacerLogin(); });
+$('btnLogout').addEventListener('click', () => sb.auth.signOut());
+
+sb.auth.onAuthStateChange(async (_ev, session) => {
+  if (session) {
+    AUTH = 'Bearer ' + session.access_token;
+    $('gate').classList.add('oculto'); $('app').classList.remove('oculto');
+    if (!arrancado) { arrancado = true; await cargar(); }
+  } else {
+    AUTH = null; arrancado = false;
+    $('app').classList.add('oculto'); $('gate').classList.remove('oculto');
+    $('gateBtn').disabled = false; $('gateBtn').textContent = 'Ingresar';
+  }
+});
+sb.auth.getSession();
+
+window.addEventListener('beforeunload', (e) => {
+  if (Object.keys(EDIT).length) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ---------------- Datos ----------------
+async function cargar() {
+  $('lista').innerHTML = '<div class="estado-lista">Cargando…</div>';
+  try {
+    const j = await api('datos', {}, 40000);
+    SKUS = j.skus || [];
+    MAPA = new Map(SKUS.map(s => [s.sku, s]));
+    PARAM = j.parametros || PARAM;
+    TARIFAS_AT = j.tarifas_at;
+    $('userNombre').textContent = String(j.usuario?.email || '').split('@')[0];
+    $('pRet').value = String(Math.round(PARAM.ml_retenciones_pct * 1000) / 10).replace('.', ',') + '%';
+    $('pUmbral').value = fmt$(PARAM.ml_umbral_envio_gratis);
+    pintarMeta();
+    pintarLista();
+  } catch (e) {
+    $('lista').innerHTML = `<div class="estado-lista error">No se pudieron cargar los datos: ${esc(e.message)}<br><br><button class="btn-sec" onclick="cargar()">Reintentar</button></div>`;
+  }
+}
+
+function pintarMeta() {
+  if (!TARIFAS_AT) { $('metaTarifas').textContent = 'Sin datos de ML todavía'; return; }
+  const d = new Date(TARIFAS_AT);
+  const txt = d.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  $('metaTarifas').textContent = 'Precios y comisiones de ML al ' + txt;
+}
+
+// Valor efectivo de un campo: cambio sin guardar > ajuste guardado > calculado
+function val(s, campo) {
+  const ed = EDIT[s.sku];
+  if (ed && campo in ed) return ed[campo] !== null ? ed[campo] : (s.base?.[campo] ?? null);
+  const aj = s.ajuste?.[campo];
+  if (aj !== null && aj !== undefined) return Number(aj);
+  const b = s.base?.[campo];
+  return b === null || b === undefined ? null : Number(b);
+}
+function esAjustado(s, campo) {
+  const ed = EDIT[s.sku];
+  if (ed && campo in ed) return ed[campo] !== null;
+  return s.ajuste?.[campo] !== null && s.ajuste?.[campo] !== undefined;
+}
+function listaNueva(s) {
+  const ed = EDIT[s.sku];
+  if (ed && 'lista_nueva' in ed) return ed.lista_nueva;
+  const aj = s.ajuste?.lista_nueva;
+  return aj !== null && aj !== undefined ? Number(aj) : null;
+}
+
+// Cálculo de una fila (mismas fórmulas que la vista v_pricing_objetivo)
+function calc(s) {
+  const ret = Number(PARAM.ml_retenciones_pct) || 0;
+  const umbral = Number(PARAM.ml_umbral_envio_gratis) || 0;
+  const costo = val(s, 'costo'), m = val(s, 'margen_obj'), com = val(s, 'comision') ?? 0;
+  const fijo = val(s, 'cargo_fijo') ?? 0, logis = val(s, 'logistica') ?? 0, promo = val(s, 'promo') ?? 0;
+  const listaHoy = Number(s.base?.lista) || null;
+  const promoHoy = Number(s.base?.promo) || 0;
+  const k = 1 - com - ret;
+  const completo = costo !== null && m !== null && listaHoy && k > 0 && m < 1 && promo < 1;
+  const ventaHoy = listaHoy ? listaHoy * (1 - promoHoy) : null;
+  const margenHoy = (costo !== null && ventaHoy) ? ventaHoy * k - fijo - logis - costo : null;
+  const ventaObj = completo ? (costo / (1 - m) + logis + fijo) / k : null;
+  const listaObj = ventaObj ? ventaObj / (1 - promo) : null;
+  const sugerida = redondearSug(listaObj);
+  const margenObjU = completo ? costo * m / (1 - m) : null;
+  const ln = listaNueva(s);
+  const listaFinal = ln ?? listaHoy;
+  const ventaNueva = listaFinal ? listaFinal * (1 - promo) : null;
+  const margenNuevo = (costo !== null && ventaNueva) ? ventaNueva * k - fijo - logis - costo : null;
+  const u60 = Number(s.u60) || 0;
+  const impacto = (margenNuevo !== null && margenHoy !== null) ? (margenNuevo - margenHoy) * u60 / 2 : null;
+  const subaObj = (listaObj && listaHoy) ? listaObj / listaHoy - 1 : null;
+  const suba = (ln && listaHoy) ? ln / listaHoy - 1 : null;
+  const margenPctNuevo = (margenNuevo !== null && ventaNueva) ? margenNuevo / ventaNueva : null;
+  const avisos = [];
+  if (costo === null) avisos.push({ t: 'Falta el costo: cargalo en el desglose para calcular.', bad: true });
+  else if (m === null) avisos.push({ t: 'Falta el margen objetivo: cargalo en el desglose.', bad: true });
+  if (margenHoy !== null && margenHoy < 0) avisos.push({ t: `Hoy pierde ${fmt$(-margenHoy)} en cada venta.`, bad: true });
+  if (ln && margenNuevo !== null && margenNuevo < 0) avisos.push({ t: `Con la lista nueva sigue perdiendo ${fmt$(-margenNuevo)} por venta.`, bad: true });
+  if (ventaHoy && ventaNueva && ventaHoy < umbral && ventaNueva >= umbral)
+    avisos.push({ t: `Con la lista nueva pasa los ${fmt$(umbral)}: el envío gratis lo empezás a pagar vos y el cargo fijo puede cambiar. Revisá logística y cargo fijo.` });
+  if (suba !== null && Math.abs(suba) >= 0.4) avisos.push({ t: 'Cambio de más de 40%: revisá que no sea un error de tipeo.' });
+  if (s.base?.costo_fuente === 'EXCEL' && !esAjustado(s, 'costo')) avisos.push({ t: 'Costo tomado del Excel: no hay precio de proveedor ni compra reciente.' });
+  if (promo !== promoHoy && esAjustado(s, 'promo')) avisos.push({ t: 'La promo se cambia en la app de promociones; acá solo se usa para el cálculo.' });
+  return { costo, m, com, fijo, logis, promo, listaHoy, promoHoy, ventaHoy, margenHoy, ventaObj, listaObj, sugerida, margenObjU,
+           ln, listaFinal, ventaNueva, margenNuevo, impacto, subaObj, suba, margenPctNuevo, u60, avisos, completo, k, ret };
+}
+
+// ---------------- Lista ----------------
+function visibles() {
+  const q = norm($('buscar').value);
+  let arr = SKUS.filter(s => {
+    if (q && !norm(s.sku + ' ' + (s.descripcion || '') + ' ' + (s.titulo_ml || '')).includes(q)) return false;
+    const c = calc(s);
+    if (filtro === 'ventas') return (Number(s.u60) || 0) > 0;
+    if (filtro === 'bajo') return c.subaObj !== null && c.subaObj > 0.03;
+    if (filtro === 'cambios') return !!EDIT[s.sku] || !!s.ajuste;
+    return true;
+  });
+  const orden = $('orden').value;
+  const c = new Map(arr.map(s => [s.sku, calc(s)]));
+  if (orden === 'suba') arr.sort((a, b) => (c.get(b.sku).subaObj ?? -9) - (c.get(a.sku).subaObj ?? -9));
+  else if (orden === 'impacto') arr.sort((a, b) => ((c.get(b.sku).margenObjU ?? 0) - (c.get(b.sku).margenHoy ?? 0)) * b.u60 - ((c.get(a.sku).margenObjU ?? 0) - (c.get(a.sku).margenHoy ?? 0)) * a.u60);
+  else if (orden === 'sku') arr.sort((a, b) => String(a.sku).localeCompare(String(b.sku), 'es', { numeric: true }));
+  return arr;
+}
+
+function pintarLista() {
+  const arr = visibles();
+  if (!arr.length) {
+    $('lista').innerHTML = `<div class="estado-lista">${SKUS.length ? 'Nada para mostrar con este filtro.' : 'No hay publicaciones activas con datos de ML. Tocá “Actualizar datos de ML”.'}</div>`;
+  } else {
+    $('lista').innerHTML = arr.map(htmlSku).join('');
+    arr.forEach(s => actualizarCalc(s.sku));
+  }
+  pintarResumen();
+}
+
+function htmlSku(s) {
+  const id = skuId(s.sku);
+  const abierto = ABIERTOS.has(s.sku);
+  const sucio = !!EDIT[s.sku];
+  const ln = listaNueva(s);
+  const prem = s.tipo === 'Premium' ? '<span class="chip prem">Premium</span>' : '';
+  const full = s.pubs_full ? ` · ${s.pubs_full} en Full` : '';
+  return `
+  <div class="sku ${sucio ? 'sucio' : ''}" id="${id}" data-sku="${esc(s.sku)}">
+    <div class="cab">
+      <div class="l1">
+        <input type="checkbox" data-acc="sel" ${SEL.has(s.sku) ? 'checked' : ''} title="Incluir al aplicar en ML">
+        <span class="cod">${esc(s.sku)}</span>${prem}
+        <span class="der">${s.u60} vend. 60d · ${s.pubs} pub.${full}</span>
+      </div>
+      <div class="desc">${esc(s.descripcion || s.titulo_ml || '')}</div>
+      <div class="precios">
+        <div class="p"><span>Lista hoy</span><b class="mono">${fmt$(s.base?.lista)}</b></div>
+        <div class="p"><span>Objetivo</span><b class="mono" data-k="listaObj">—</b><small data-k="subaObj"></small></div>
+        <div class="p"><span>Lista nueva</span><input type="text" inputmode="numeric" data-acc="lista" value="${ln ? Math.round(ln) : ''}" placeholder="sin cambio" class="${ln ? 'cambio' : ''}"></div>
+      </div>
+      <div class="margenes">
+        <span>Margen u.: <b data-k="margenHoy">—</b> → <b data-k="margenNuevo">—</b></span>
+        <span>Suba: <b data-k="suba">—</b></span>
+        <span>Impacto: <b data-k="impacto">—</b>/mes</span>
+      </div>
+      <div class="avisos" data-k="avisos"></div>
+      <div class="toggle">
+        <button data-acc="toggle">${abierto ? 'Ocultar desglose ▴' : 'Ver desglose ▾'}</button>
+        <button class="btn-mini" data-acc="usarObj">Usar objetivo</button>
+      </div>
+    </div>
+    ${abierto ? htmlDetalle(s) : ''}
+  </div>`;
+}
+
+function htmlDetalle(s) {
+  const b = s.base || {};
+  const fuente = { costo: b.costo_fuente ? fuenteCosto(b.costo_fuente) : '', logistica: b.logistica_fuente || '', margen_obj: 'Excel', comision: 'tarifa ML', cargo_fijo: 'tarifa ML', promo: 'promo más común' };
+  const campos = CAMPOS.map(c => {
+    const aj = esAjustado(s, c);
+    const v = val(s, c);
+    const baseTxt = CAMPOS_PCT.includes(c) ? fmtPct(b[c]) : fmt$(b[c]);
+    return `<div>
+      <label>${ETIQUETAS[c]}${CAMPOS_PCT.includes(c) ? ' %' : ''}</label>
+      <input type="text" inputmode="decimal" data-campo="${c}" value="${inputDe(c, v)}" class="${aj ? 'aj' : ''}">
+      <div class="base">Calculado: ${b[c] === null || b[c] === undefined ? '—' : baseTxt}${fuente[c] ? ' · ' + esc(fuente[c]) : ''}${aj ? ` · <a data-acc="reset" data-campo="${c}">volver</a>` : ''}</div>
+    </div>`;
+  }).join('');
+  const pubs = (s.publicaciones || []).map(p => {
+    const url = 'https://articulo.mercadolibre.com.ar/' + String(p.item_id).replace(/^MLA/, 'MLA-');
+    const log = p.logistica === 'fulfillment' ? 'Full' : (p.logistica === 'xd_drop_off' ? 'Colecta/Flex' : (p.logistica || ''));
+    return `<div class="pub"><span class="t"><a href="${url}" target="_blank" rel="noopener">${esc(p.item_id)}</a> · ${p.tipo === 'gold_pro' ? 'Premium' : 'Clásica'} · ${esc(log)}</span><span class="v mono">${fmt$(p.lista)} · promo ${fmtPct(p.promo)}</span></div>`;
+  }).join('');
+  return `
+    <div class="det">
+      <div class="campos">${campos}</div>
+      <div class="calc">
+        <div><span>Precio de venta hoy (con promo)</span><b class="mono" data-k="ventaHoy">—</b></div>
+        <div><span>Precio de venta objetivo</span><b class="mono" data-k="ventaObj">—</b></div>
+        <div><span>Margen objetivo por unidad</span><b class="mono" data-k="margenObjU">—</b></div>
+        <div><span>Precio de venta con lista nueva</span><b class="mono" data-k="ventaNueva">—</b></div>
+        <div><span>Margen % sobre la venta (nueva)</span><b class="mono" data-k="margenPctNuevo">—</b></div>
+      </div>
+      <div class="formula">Venta objetivo = (costo ÷ (1 − margen) + logística + cargo fijo) ÷ (1 − comisión − retenciones). Lista objetivo = venta objetivo ÷ (1 − promo).</div>
+      <div class="acciones">
+        <button class="btn-sec" data-acc="resetTodo">Restablecer todo</button>
+        <button class="btn" data-acc="guardar">Guardar</button>
+      </div>
+      <details class="pubs"><summary>${s.pubs} publicaciones activas</summary>${pubs}</details>
+    </div>`;
+}
+function fuenteCosto(f) {
+  return String(f).replace('SLA', 'precio BBA').replace('ULTIMA_COMPRA', 'última compra').replace('EXCEL', 'Excel').replace(/\+/g, ' + ');
+}
+
+function actualizarCalc(sku) {
+  const s = MAPA.get(sku); if (!s) return;
+  const el = $(skuId(sku)); if (!el) return;
+  const c = calc(s);
+  const set = (k, txt, cls) => { const n = el.querySelector(`[data-k="${k}"]`); if (n) { n.textContent = txt; if (cls !== undefined) n.className = cls; } };
+  set('listaObj', fmt$(c.listaObj));
+  set('subaObj', c.subaObj === null ? '' : `${fmtSigno(c.subaObj)}${fmtPct(c.subaObj)}`, c.subaObj > 0.03 ? 'neg' : 'pos');
+  set('margenHoy', fmt$(c.margenHoy), c.margenHoy < 0 ? 'neg' : '');
+  set('margenNuevo', c.ln ? fmt$(c.margenNuevo) : '—', c.margenNuevo < 0 ? 'neg' : (c.ln ? 'pos' : ''));
+  set('suba', c.suba === null ? '—' : `${fmtSigno(c.suba)}${fmtPct(c.suba)}`);
+  set('impacto', c.ln && c.impacto !== null ? `${fmtSigno(c.impacto)}${fmt$(c.impacto)}` : '—', c.impacto > 0 ? 'pos' : (c.impacto < 0 ? 'neg' : ''));
+  set('ventaHoy', fmt$(c.ventaHoy));
+  set('ventaObj', fmt$(c.ventaObj));
+  set('margenObjU', fmt$(c.margenObjU));
+  set('ventaNueva', fmt$(c.ventaNueva));
+  set('margenPctNuevo', fmtPct(c.margenPctNuevo));
+  const av = el.querySelector('[data-k="avisos"]');
+  if (av) av.innerHTML = c.avisos.map(a => `<div class="aviso ${a.bad ? 'bad' : ''}">⚠ ${esc(a.t)}</div>`).join('');
+  el.classList.toggle('sucio', !!EDIT[sku]);
+}
+
+function pintarResumen() {
+  let hoy = 0, nuevo = 0, obj = 0;
+  SKUS.forEach(s => {
+    const c = calc(s); const u = c.u60 / 2;
+    if (!u || c.margenHoy === null) return;
+    hoy += c.margenHoy * u;
+    nuevo += (c.margenNuevo ?? c.margenHoy) * u;
+    obj += (c.margenObjU !== null ? Math.max(c.margenObjU, c.margenHoy) : c.margenHoy) * u;
+  });
+  $('kHoy').textContent = fmt$(hoy);
+  $('kNuevo').textContent = fmt$(nuevo);
+  $('kObj').textContent = fmt$(obj);
+  const dif = (el, d) => { el.textContent = d ? `${fmtSigno(d)}${fmt$(d)}` : ''; el.className = d > 0 ? 'pos' : (d < 0 ? 'neg' : ''); };
+  dif($('kNuevoDif'), nuevo - hoy);
+  dif($('kObjDif'), obj - hoy);
+  // barra inferior
+  const sucios = Object.keys(EDIT).length;
+  const aplicables = [...SEL].filter(sku => { const s = MAPA.get(sku); const c = s && calc(s); return c && c.ln && c.ln !== c.listaHoy; });
+  $('btnGuardarTodo').disabled = !sucios;
+  $('btnGuardarTodo').textContent = sucios ? `Guardar (${sucios})` : 'Guardar';
+  $('btnAplicar').disabled = !aplicables.length;
+  $('btnAplicar').textContent = aplicables.length ? `Aplicar en ML (${aplicables.length})` : 'Aplicar en ML';
+  $('barraTxt').textContent = sucios ? `${sucios} SKU con cambios sin guardar` : (SEL.size ? `${SEL.size} marcados para aplicar` : 'Marcá los SKU para aplicar su lista nueva en ML');
+}
+
+// ---------------- Eventos de la lista ----------------
+$('lista').addEventListener('input', (e) => {
+  const card = e.target.closest('.sku'); if (!card) return;
+  const sku = card.dataset.sku; const s = MAPA.get(sku);
+  if (e.target.dataset.acc === 'lista') {
+    const n = parseNum(e.target.value);
+    if (Number.isNaN(n)) { e.target.style.borderColor = 'var(--bad)'; return; }
+    e.target.style.borderColor = '';
+    marcar(sku, 'lista_nueva', n && n > 0 ? n : null);
+    e.target.classList.toggle('cambio', !!n);
+    if (n && n !== Number(s.base?.lista)) { SEL.add(sku); const cb = card.querySelector('[data-acc="sel"]'); if (cb) cb.checked = true; }
+  } else if (e.target.dataset.campo) {
+    const c = e.target.dataset.campo;
+    let n = parseNum(e.target.value);
+    if (Number.isNaN(n)) { e.target.style.borderColor = 'var(--bad)'; return; }
+    e.target.style.borderColor = '';
+    if (n !== null && CAMPOS_PCT.includes(c)) n = n / 100;
+    const base = s.base?.[c];
+    const igualBase = n === null || (base !== null && base !== undefined && Math.abs(n - Number(base)) < 1e-9);
+    marcar(sku, c, igualBase ? null : n);
+    e.target.classList.toggle('aj', !igualBase);
+  }
+  actualizarCalc(sku); pintarResumen();
+});
+
+// Registra un cambio sin guardar. null = volver al calculado. Si coincide con lo guardado, no queda sucio.
+function marcar(sku, campo, valor) {
+  const s = MAPA.get(sku);
+  const guardado = s.ajuste?.[campo] ?? null;
+  const ed = EDIT[sku] || {};
+  const igualGuardado = (valor === null && guardado === null) || (valor !== null && guardado !== null && Math.abs(Number(guardado) - valor) < 1e-9);
+  if (igualGuardado) delete ed[campo]; else ed[campo] = valor;
+  if (Object.keys(ed).length) EDIT[sku] = ed; else delete EDIT[sku];
+}
+
+$('lista').addEventListener('click', async (e) => {
+  const acc = e.target.dataset.acc; if (!acc) return;
+  const card = e.target.closest('.sku'); if (!card) return;
+  const sku = card.dataset.sku; const s = MAPA.get(sku);
+  if (acc === 'sel') {
+    if (e.target.checked) SEL.add(sku); else SEL.delete(sku);
+    pintarResumen(); return;
+  }
+  if (acc === 'toggle') {
+    if (ABIERTOS.has(sku)) ABIERTOS.delete(sku); else ABIERTOS.add(sku);
+    repintarSku(sku); return;
+  }
+  if (acc === 'usarObj') {
+    const c = calc(s);
+    if (!c.sugerida) { toast('Falta costo o margen para calcular el objetivo', 'error'); return; }
+    marcar(sku, 'lista_nueva', c.sugerida); SEL.add(sku);
+    repintarSku(sku); pintarResumen(); return;
+  }
+  if (acc === 'reset') {
+    marcar(sku, e.target.dataset.campo, null);
+    repintarSku(sku); pintarResumen(); return;
+  }
+  if (acc === 'resetTodo') {
+    if (!s.ajuste && !EDIT[sku]) { toast('No hay ajustes en este SKU'); return; }
+    if (!confirm(`¿Volver ${sku} a todos los valores calculados? Se borran sus ajustes guardados y la lista nueva.`)) return;
+    try {
+      await api('resetear', { sku });
+      s.ajuste = null; delete EDIT[sku]; SEL.delete(sku);
+      repintarSku(sku); pintarResumen(); toast('Restablecido', 'ok');
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  if (acc === 'guardar') { await guardarSku(sku); return; }
+});
+
+function repintarSku(sku) {
+  const s = MAPA.get(sku); const el = $(skuId(sku));
+  if (!s || !el) return;
+  el.outerHTML = htmlSku(s);
+  actualizarCalc(sku);
+}
+
+async function guardarSku(sku, silencioso = false) {
+  const s = MAPA.get(sku); const ed = EDIT[sku];
+  if (!ed) { if (!silencioso) toast('No hay cambios para guardar'); return true; }
+  try {
+    const j = await api('guardar', { sku, campos: ed });
+    s.ajuste = j.ajuste; delete EDIT[sku];
+    repintarSku(sku); pintarResumen();
+    if (!silencioso) toast(`${sku} guardado`, 'ok');
+    return true;
+  } catch (err) { toast(`${sku}: ${err.message}`, 'error'); return false; }
+}
+
+$('btnGuardarTodo').addEventListener('click', async () => {
+  const skus = Object.keys(EDIT); let ok = 0;
+  $('btnGuardarTodo').disabled = true;
+  for (const sku of skus) { if (await guardarSku(sku, true)) ok++; }
+  toast(`${ok} de ${skus.length} guardados`, ok === skus.length ? 'ok' : 'error');
+  pintarResumen();
+});
+
+$('buscar').addEventListener('input', pintarLista);
+$('orden').addEventListener('change', pintarLista);
+$('filtros').addEventListener('click', (e) => {
+  const f = e.target.dataset.f; if (!f) return;
+  filtro = f;
+  [...$('filtros').children].forEach(b => b.classList.toggle('activo', b.dataset.f === f));
+  pintarLista();
+});
+
+// ---------------- Parámetros ----------------
+async function guardarParametro(key, valor, input, mostrar) {
+  if (valor === null || Number.isNaN(valor)) { toast('Valor inválido', 'error'); input.value = mostrar(PARAM[key]); return; }
+  try {
+    await api('parametro', { key, valor });
+    PARAM[key] = valor; input.value = mostrar(valor);
+    pintarLista(); toast('Guardado', 'ok');
+  } catch (err) { toast(err.message, 'error'); input.value = mostrar(PARAM[key]); }
+}
+$('pRet').addEventListener('change', () => {
+  const n = parseNum($('pRet').value);
+  guardarParametro('ml_retenciones_pct', n === null || Number.isNaN(n) ? n : n / 100, $('pRet'), v => String(Math.round(v * 1000) / 10).replace('.', ',') + '%');
+});
+$('pUmbral').addEventListener('change', () => {
+  guardarParametro('ml_umbral_envio_gratis', parseNum($('pUmbral').value), $('pUmbral'), v => fmt$(v));
+});
+
+$('btnRefrescar').addEventListener('click', async () => {
+  if (Object.keys(EDIT).length && !confirm('Tenés cambios sin guardar que se pierden al recargar. ¿Seguir?')) return;
+  const b = $('btnRefrescar'); b.disabled = true; b.textContent = 'Actualizando… (~30 s)';
+  try {
+    const j = await api('refrescar_tarifas', {}, 150000);
+    EDIT = {};
+    toast(`Datos de ML al día: ${j.resultado?.procesados ?? '?'} publicaciones`, 'ok');
+    await cargar();
+  } catch (err) { toast(err.message, 'error'); }
+  finally { b.disabled = false; b.textContent = 'Actualizar datos de ML'; }
+});
+
+// ---------------- Aplicar en ML (vista previa + confirmación) ----------------
+let PREV = [];      // filas de la vista previa de ml-precios-bulk
+let aplicando = false;
+
+function abrirHoja() { $('hoja').classList.add('show'); }
+function cerrarHoja() { if (aplicando) return; $('hoja').classList.remove('show'); }
+$('hojaCerrar').addEventListener('click', cerrarHoja);
+
+$('btnAplicar').addEventListener('click', async () => {
+  const pedido = [...SEL].map(sku => MAPA.get(sku)).filter(Boolean).map(s => ({ s, c: calc(s) }))
+    .filter(x => x.c.ln && x.c.ln !== x.c.listaHoy)
+    .map(x => ({ sku: x.s.sku, precio: Math.round(x.c.ln) }));
+  if (!pedido.length) return;
+  PREV = [];
+  $('hojaTitulo').textContent = 'Aplicar precios en Mercado Libre';
+  $('hojaCuerpo').innerHTML = `
+    <div class="aviso-box">Esto cambia el <b>precio de lista</b> en todas las publicaciones activas de cada SKU. Si una publicación tiene una promoción activa, Mercado Libre puede rechazar el cambio o la promo puede quedar desalineada. En ese caso usá la app de promociones: bajar las promos, aplicar acá y volver a subirlas.</div>
+    <div class="progreso" id="prevProg">Armando la vista previa de ${pedido.length} SKU…</div>
+    <div id="prevRes"></div>`;
+  $('hojaPie').innerHTML = '';
+  abrirHoja();
+  try {
+    for (let i = 0; i < pedido.length; i += TANDA_PREVIEW) {
+      const tanda = pedido.slice(i, i + TANDA_PREVIEW);
+      $('prevProg').textContent = `Vista previa: ${Math.min(i + tanda.length, pedido.length)} de ${pedido.length} SKU…`;
+      const j = await postJSON(API_PRECIOS, { accion: 'preview', skus: tanda, min_unidades: MIN_UNIDADES_MAYORISTA }, 90000);
+      PREV = PREV.concat(j.filas || []);
+    }
+    $('prevProg').textContent = 'Vista previa lista. No se cambió nada todavía.';
+    pintarPreview();
+  } catch (err) {
+    $('prevProg').textContent = 'Error en la vista previa: ' + err.message;
+  }
+});
+
+function estadoChip(est) {
+  const m = { OK: ['ok', 'Se actualiza'], APLICADO: ['ok', 'Aplicado'], REVISAR_VARIACIONES: ['warn', 'Tiene variaciones'], OMITIDA_STATUS: ['warn', 'Omitida'], OMITIDA_TOPE: ['warn', 'Omitida (tope)'],
+    SKU_NO_ENCONTRADO: ['bad', 'SKU sin publicación'], PRECIO_INVALIDO: ['bad', 'Precio inválido'], MAYORISTA_INVALIDO: ['bad', 'Mayorista inválido'], ERROR: ['bad', 'Error'] };
+  const [cls, txt] = m[est] || ['', est];
+  return `<span class="chip ${cls}">${esc(txt)}</span>`;
+}
+
+function pintarPreview() {
+  const ok = PREV.filter(f => f.estado === 'OK' && f.precio_nuevo != null);
+  const otros = PREV.length - ok.length;
+  const filas = PREV.map(f => `
+    <div class="fila-prev">
+      <span><b>${esc(f.sku)}</b> · <span class="mono">${esc(f.item_id || '')}</span> ${estadoChip(f.estado)}${f.warning_grande ? ' <span class="chip warn">Cambio grande</span>' : ''}</span>
+      <span class="mono">${f.precio_antes != null ? fmt$(f.precio_antes) : '—'} → ${f.precio_nuevo != null ? fmt$(f.precio_nuevo) : '—'}${f.pct != null ? ` <small class="${f.pct > 0 ? 'pos' : 'neg'}">${f.pct > 0 ? '+' : ''}${String(f.pct).replace('.', ',')}%</small>` : ''}</span>
+      <span class="t">${esc(f.title || f.detalle || '')}${f.aviso_mayorista ? ' · ⚠ ' + esc(f.aviso_mayorista) : ''}</span>
+    </div>`).join('');
+  $('prevRes').innerHTML = `<div class="resumen-prev"><span class="chip ok">${ok.length} se actualizan</span>${otros ? `<span class="chip warn">${otros} no se tocan</span>` : ''}</div>${filas}`;
+  if (!ok.length) { $('hojaPie').innerHTML = '<div class="progreso">No hay publicaciones para actualizar.</div>'; return; }
+  $('hojaPie').innerHTML = `
+    <div style="font-size:13px;color:var(--text-dim)">Para confirmar, escribí <b style="color:var(--text)">APLICAR PRECIOS</b>:</div>
+    <input type="text" id="confirmInput" autocomplete="off" autocapitalize="characters">
+    <button class="btn" id="btnConfirmar" style="width:100%" disabled>Aplicar ${ok.length} publicaciones</button>`;
+  $('confirmInput').addEventListener('input', () => { $('btnConfirmar').disabled = $('confirmInput').value.trim().toUpperCase() !== 'APLICAR PRECIOS'; });
+  $('btnConfirmar').addEventListener('click', () => aplicar(ok));
+}
+
+async function aplicar(ok) {
+  aplicando = true;
+  $('hojaCerrar').disabled = true;
+  $('hojaPie').innerHTML = '<div class="progreso" id="aplProg">Aplicando…</div>';
+  let log = [];
+  try {
+    for (let i = 0; i < ok.length; i += TANDA_APLICAR) {
+      const tanda = ok.slice(i, i + TANDA_APLICAR).map(f => ({ item_id: f.item_id, sku: f.sku, precio: f.precio_nuevo, mayorista_actual: f.mayorista_actual, min_unidades: f.min_unidades }));
+      $('aplProg').textContent = `Aplicando ${Math.min(i + tanda.length, ok.length)} de ${ok.length}…`;
+      const j = await postJSON(API_PRECIOS, { accion: 'aplicar', items: tanda }, 120000);
+      log = log.concat(j.log || []);
+    }
+  } catch (err) {
+    toast('Se cortó la aplicación: ' + err.message, 'error');
+  }
+  aplicando = false; $('hojaCerrar').disabled = false;
+  const aplicados = log.filter(l => l.estado === 'APLICADO').length;
+  const errores = log.filter(l => l.estado !== 'APLICADO').length;
+  try { await api('log_aplicacion', { filas: log.map(l => ({ sku: l.sku, item_id: l.item_id, precio_antes: l.precio_antes, precio_despues: l.precio_despues, estado: l.estado, detalle: l.detalle ?? null })) }); } catch (_) { /* el log no bloquea */ }
+  $('hojaTitulo').textContent = 'Resultado';
+  $('hojaCuerpo').innerHTML = `
+    <div class="resumen-prev"><span class="chip ok">${aplicados} aplicados</span>${errores ? `<span class="chip bad">${errores} con error</span>` : ''}</div>
+    ${log.map(l => `<div class="fila-prev"><span><b>${esc(l.sku || '')}</b> · <span class="mono">${esc(l.item_id || '')}</span> ${estadoChip(l.estado)}</span>
+      <span class="mono">${l.precio_antes != null ? fmt$(l.precio_antes) : '—'} → ${l.precio_despues != null ? fmt$(l.precio_despues) : '—'}</span>
+      ${l.estado !== 'APLICADO' ? `<span class="t">${esc(typeof l.detalle === 'string' ? l.detalle : (l.detalle?.message || JSON.stringify(l.detalle || '')))}</span>` : ''}</div>`).join('')}
+    ${errores ? '<div class="aviso-box" style="margin-top:12px">Si el error dice que la publicación tiene una promoción activa: bajala desde la app de promociones, aplicá de nuevo y después volvé a subirla.</div>' : ''}`;
+  $('hojaPie').innerHTML = '<button class="btn" id="btnPostAplicar" style="width:100%">Actualizar datos de ML y cerrar</button>';
+  $('btnPostAplicar').addEventListener('click', async () => {
+    cerrarHoja();
+    if (aplicados) { SEL.clear(); $('btnRefrescar').click(); }
+  });
+}
+</script>
+</body>
+</html>
